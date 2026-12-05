@@ -13,6 +13,8 @@
 #define _SIN(left)          NewNode(OP, SIN, left, NULL) 
 #define _COS(left)          NewNode(OP, COS, left, NULL)
 #define _LOG(left)          NewNode(OP, LOG, left, NULL)
+#define _ASSIGN(left, right)NewNode(OP, ASSIGN, left, right)
+#define _IF(left, right)    NewNode(OP, IF, left, right)
 
 #define _DL Diff(Tree, Curr->left)
 #define _DR Diff(Tree, Curr->right)
@@ -62,33 +64,6 @@ do                                      \
     is_tree_changing = TREE_IS_CHANGING;\
 } while(0)
 
-TreeElem_t calc_ADD(Tree_t *Tree, TreeNode_t *Curr);
-TreeElem_t calc_SUB(Tree_t *Tree, TreeNode_t *Curr);
-TreeElem_t calc_MUL(Tree_t *Tree, TreeNode_t *Curr);
-TreeElem_t calc_DIV(Tree_t *Tree, TreeNode_t *Curr);
-TreeElem_t calc_POW(Tree_t *Tree, TreeNode_t *Curr);
-TreeElem_t calc_SIN(Tree_t *Tree, TreeNode_t *Curr);
-TreeElem_t calc_COS(Tree_t *Tree, TreeNode_t *Curr);
-TreeElem_t calc_LOG(Tree_t *Tree, TreeNode_t *Curr);
-
-TreeNode_t *diff_ADD(Tree_t *Tree, const TreeNode_t *Curr);
-TreeNode_t *diff_SUB(Tree_t *Tree, const TreeNode_t *Curr);
-TreeNode_t *diff_MUL(Tree_t *Tree, const TreeNode_t *Curr);
-TreeNode_t *diff_DIV(Tree_t *Tree, const TreeNode_t *Curr);
-TreeNode_t *diff_POW(Tree_t *Tree, const TreeNode_t *Curr);
-TreeNode_t *diff_SIN(Tree_t *Tree, const TreeNode_t *Curr);
-TreeNode_t *diff_COS(Tree_t *Tree, const TreeNode_t *Curr);
-TreeNode_t *diff_LOG(Tree_t *Tree, const TreeNode_t *Curr);
-
-void print_ADD(void);
-void print_SUB(void);
-void print_MUL(void);
-void print_DIV(void);
-void print_POW(void);
-void print_SIN(void);
-void print_COS(void);
-void print_LOG(void);
-
 void dot_ADD(TreeNode_t *Curr, FILE *fp);
 void dot_SUB(TreeNode_t *Curr, FILE *fp);
 void dot_MUL(TreeNode_t *Curr, FILE *fp);
@@ -97,5 +72,7 @@ void dot_POW(TreeNode_t *Curr, FILE *fp);
 void dot_SIN(TreeNode_t *Curr, FILE *fp);
 void dot_COS(TreeNode_t *Curr, FILE *fp);
 void dot_LOG(TreeNode_t *Curr, FILE *fp);
+void dot_ASSIGN(TreeNode_t *Curr, FILE *fp);
+void dot_IF(TreeNode_t *Curr, FILE *fp);
 
 #endif

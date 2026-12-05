@@ -6,47 +6,59 @@
 void dot_ADD(TreeNode_t *Curr, FILE *fp) 
 {
     fprintf(fp, "node_%p [shape=Mrecord; style=filled; fillcolor=\"#DB7093\"; fontcolor=\"#FFFFFF\";\n", Curr);
-    fprintf(fp, "       label=\"  { OP | ADD }\"];\n");
+    fprintf(fp, "       label=\"  { + }\"];\n");
 }
 
 void dot_SUB(TreeNode_t *Curr, FILE *fp) 
 {
     fprintf(fp, "node_%p [shape=Mrecord; style=filled; fillcolor=\"#DB7093\"; fontcolor=\"#FFFFFF\";\n", Curr);
-    fprintf(fp, "       label=\"  { OP | SUB }\"];\n");
+    fprintf(fp, "       label=\"  { - }\"];\n");
 }
 
 void dot_MUL(TreeNode_t *Curr, FILE *fp) 
 {
     fprintf(fp, "node_%p [shape=Mrecord; style=filled; fillcolor=\"#DB7093\"; fontcolor=\"#FFFFFF\";\n", Curr);
-    fprintf(fp, "       label=\"  { OP | MUL }\"];\n");
+    fprintf(fp, "       label=\"  { * }\"];\n");
 }
 
 void dot_DIV(TreeNode_t *Curr, FILE *fp) 
 {
     fprintf(fp, "node_%p [shape=Mrecord; style=filled; fillcolor=\"#DB7093\"; fontcolor=\"#FFFFFF\";\n", Curr);
-    fprintf(fp, "       label=\"  { OP | DIV }\"];\n");
+    fprintf(fp, "       label=\"  { / }\"];\n");
 }
 
 void dot_POW(TreeNode_t *Curr, FILE *fp) 
 {
     fprintf(fp, "node_%p [shape=Mrecord; style=filled; fillcolor=\"#DB7093\"; fontcolor=\"#FFFFFF\";\n", Curr);
-    fprintf(fp, "       label=\"  { OP | POW }\"];\n");
+    fprintf(fp, "       label=\"  { ^ }\"];\n");
 }
 
 void dot_SIN(TreeNode_t *Curr, FILE *fp) 
 {
     fprintf(fp, "node_%p [shape=Mrecord; style=filled; fillcolor=\"#DB7093\"; fontcolor=\"#FFFFFF\";\n", Curr);
-    fprintf(fp, "       label=\"  { OP | SIN }\"];\n");
+    fprintf(fp, "       label=\"  { sin }\"];\n");
 }
 
 void dot_COS(TreeNode_t *Curr, FILE *fp) 
 {
     fprintf(fp, "node_%p [shape=Mrecord; style=filled; fillcolor=\"#DB7093\"; fontcolor=\"#FFFFFF\";\n", Curr);
-    fprintf(fp, "       label=\"  { OP | COS }\"];\n");
+    fprintf(fp, "       label=\"  { cos }\"];\n");
 }
 
 void dot_LOG(TreeNode_t *Curr, FILE *fp) 
 {
     fprintf(fp, "node_%p [shape=Mrecord; style=filled; fillcolor=\"#DB7093\"; fontcolor=\"#FFFFFF\";\n", Curr);
-    fprintf(fp, "       label=\"  { OP | LOG }\"];\n");
+    fprintf(fp, "       label=\"  { log }\"];\n");
+}
+
+void dot_ASSIGN(TreeNode_t *Curr, FILE *fp)
+{
+    fprintf(fp, "node_%p [shape=Mrecord; style=filled; fillcolor=\"#DB7093\"; fontcolor=\"#FFFFFF\";\n", Curr);
+    fprintf(fp, "       label=\"  { = }\"];\n");
+}
+
+void dot_IF(TreeNode_t *Curr, FILE *fp)
+{
+    fprintf(fp, "node_%p [shape=Mrecord; style=filled; fillcolor=\"#DB7093\"; fontcolor=\"#FFFFFF\";\n", Curr);
+    fprintf(fp, "       label=\"  { if }\"];\n");
 }

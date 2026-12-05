@@ -8,5 +8,6 @@ size_t ReadFromFile(char **buf, const char *file_name);
 int ClearBuf(void);
 void SlowPrintf(const char *fmt, ...);
 int DblCmp(TreeElem_t a, TreeElem_t b);
+int HashString(char *s);
 
 #endif

@@ -18,6 +18,12 @@ TreeNode_t *NewNode(Type_t type, TreeElem_t data, TreeNode_t *left, TreeNode_t *
 
 TreeErr_t TreeDtor(Tree_t *Tree)
 {
+    for (int i = 0; i < MAX_VARS; i++)
+    {
+        free(Tree->VarList[i].name);
+        Tree->VarList[i].name = NULL;
+    }
+
     return TreeFree(Tree->root);
 }
 

@@ -106,7 +106,9 @@ static DotOperator_t DotOperatorTable[] = {
     dot_POW,
     dot_SIN,
     dot_COS,
-    dot_LOG
+    dot_LOG,
+    dot_ASSIGN,
+    dot_IF
 };  
 
 void DescribeTree(Tree_t *Tree, TreeNode_t *Curr, FILE *fp)
@@ -128,7 +130,7 @@ void DescribeNodes(Tree_t *Tree, TreeNode_t *Curr, FILE *fp)
     else
     {
         fprintf(fp, "node_%p [shape=Mrecord; style=filled; fillcolor=\"#DB7093\"; fontcolor=\"#FFFFFF\";\n", Curr);
-        fprintf(fp, "       label=\"  { VAR | %d }\"];\n", (int)Curr->data);
+        fprintf(fp, "       label=\"  { VAR | %s }\"];\n", Tree->VarList[(int)Curr->data].name);
     }
 
     if (Curr == Tree->root)

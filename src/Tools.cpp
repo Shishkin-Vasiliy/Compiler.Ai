@@ -23,3 +23,16 @@ void SlowPrintf(const char *fmt, ...)
         usleep(SLEEP_TIME);
     }
 }
+
+int HashString(char *s)
+{
+    int i = 0;
+    unsigned long long int Hash = 0;
+
+    for (; s[i] != '\0'; i++)
+    {
+        Hash = ((Hash << 5) - Hash) + (unsigned long long)s[i];
+    }
+
+    return (int)(Hash % MAX_VARS);
+}
