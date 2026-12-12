@@ -15,6 +15,7 @@
 #define _LOG(left)          NewNode(OP, LOG, left, NULL)
 #define _ASSIGN(left, right)NewNode(OP, ASSIGN, left, right)
 #define _IF(left, right)    NewNode(OP, IF, left, right)
+#define _WHILE(left, right) NewNode(OP, WHILE, left, right)
 #define _DUMMY              NewNode(OP, DUMMY, NULL, NULL)
 
 #define _DL Diff(Tree, Curr->left)
@@ -75,8 +76,9 @@ void dot_COS      (TreeNode_t *Curr, FILE *fp);
 void dot_LOG      (TreeNode_t *Curr, FILE *fp);
 void dot_ASSIGN   (TreeNode_t *Curr, FILE *fp);
 void dot_IF       (TreeNode_t *Curr, FILE *fp);
+void dot_WHILE    (TreeNode_t *Curr, FILE *fp);
 void dot_OBR      (TreeNode_t *Curr, FILE *fp);
 void dot_CBR      (TreeNode_t *Curr, FILE *fp);
-void dot_DUMMY   (TreeNode_t *Curr, FILE *fp);
+void dot_DUMMY    (TreeNode_t *Curr, FILE *fp);
 
 #endif

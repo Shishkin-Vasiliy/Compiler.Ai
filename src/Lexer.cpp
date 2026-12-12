@@ -6,20 +6,21 @@ struct OperatorCtx_t {
 };
 
 static const OperatorCtx_t OperatorTable[] = {
-    {"+",   ADD},
-    {"-",   SUB},
-    {"*",   MUL},
-    {"/",   DIV},
-    {"^",   POW},
-    {"sin", SIN},
-    {"cos", COS},
-    {"log", LOG},
-    {"=",   ASSIGN},
-    {"if",  IF},
-    {"(",   OBR},
-    {")",   CBR},
-    {";",   DUMMY},
-    {"$",   TERMINAL}
+    {"+",     ADD},
+    {"-",     SUB},
+    {"*",     MUL},
+    {"/",     DIV},
+    {"^",     POW},
+    {"sin",   SIN},
+    {"cos",   COS},
+    {"log",   LOG},
+    {"=",     ASSIGN},
+    {"if",    IF},
+    {"while", WHILE},
+    {"(",     OBR},
+    {")",     CBR},
+    {";",     DUMMY},
+    {"$",     TERMINAL}
 };
 
 void Lexer(char *s, int *p, Token_t Tokens[])
@@ -130,16 +131,19 @@ int ReadOperator(char *s, int *p, char *buf)
         }
         break;
 
-        case 'i':
+        case 'i': case 'w': case 'c': case 's': case 'l':
         {
-            if (s[*p + 1] == 'f' && s[*p + 2] == '(')
+            int i = 0;
+            while (strchr("+-*/^=();$", s[*p]) == NULL) 
             {
-                buf[0] = 'i';
-                buf[1] = 'f';
-                is_operator = 1;
-                (*p) += 2;
+                buf[i] = s[*p];
+                i++;
+                (*p)++;
             }
+            if (i != 0)
+                is_operator = 1;
         }
+        break;
     }
 
     return is_operator;

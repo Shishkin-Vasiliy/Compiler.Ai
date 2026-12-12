@@ -109,6 +109,7 @@ static DotOperator_t DotOperatorTable[] = {
     dot_LOG,
     dot_ASSIGN,
     dot_IF,
+    dot_WHILE,
     dot_OBR,
     dot_CBR,
     dot_DUMMY

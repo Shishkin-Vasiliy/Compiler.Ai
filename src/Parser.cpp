@@ -172,11 +172,6 @@ TreeNode_t *GetV(Tree_t *Tree, Token_t s[MAX_TOKENS], int *p)
     return var_node;
 }
 
-// for lexer
-    //sscanf(s + (*p), "%m[A-Za-z]%n", &var_name, &offset);
-    //(*p) += offset;
-    //var_num = HashString(s);
-
 TreeNode_t *SyntaxError(Token_t s[MAX_TOKENS], int *p, const char *msg)
 {
     //printf(RED "Syntax Error" RESET " detected %c at position %d\n", s[*p], *p);

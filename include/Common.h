@@ -39,6 +39,7 @@ enum Operator_t {
     LOG,
     ASSIGN,
     IF,
+    WHILE,
     OBR,
     CBR,
     DUMMY,
