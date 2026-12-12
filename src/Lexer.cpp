@@ -46,12 +46,10 @@ void Lexer(char *s, int *p, Token_t Tokens[])
 
         else
         {
-            is_identifier = ReadIdentifier(s, p, buf);
+            is_operator = ReadOperator(s, p, buf);
 
-            if (!is_identifier)
+            if (is_operator)
             {
-                is_operator = ReadOperator(s, p, buf);
-
                 for (int i = 0; i < OP_COUNT; i++)
                 {
                     if (strcmp(buf, OperatorTable[i].name) == 0)
@@ -63,6 +61,9 @@ void Lexer(char *s, int *p, Token_t Tokens[])
                     }
                 }
             }
+
+            if (!is_operator)
+                is_identifier = ReadIdentifier(s, p, buf);
 
             if (is_identifier && !is_operator)
             {

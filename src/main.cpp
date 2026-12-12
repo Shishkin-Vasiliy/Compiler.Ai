@@ -28,12 +28,12 @@ int main(void)
     buf[offset] = '$';
     Lexer(buf, &p, tokens);
 
-    for (int i = 0; i < 10; i++)
-    {
-        printf("Token[%d]:\n", i);
-        printf("type = %d\n", tokens[i].type);
-        printf("data = %lg\n\n", tokens[i].data);
-    }
+    //for (int i = 0; i < 10; i++)
+    //{
+    //    printf("Token[%d]:\n", i);
+    //    printf("type = %d\n", tokens[i].type);
+    //    printf("data = %lg\n\n", tokens[i].data);
+    //}
 
     //tokens[0] = {
     //    .type = VAR,

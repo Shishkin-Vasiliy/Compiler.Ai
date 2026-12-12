@@ -32,14 +32,9 @@ TreeNode_t *GetOP(Tree_t *Tree, Token_t s[MAX_TOKENS], int *p)
         (*p)++;
         left = GetIF(Tree, s, p);
     }
-    else 
+    else
         left = GetA(Tree, s, p);
 
-    if (s[*p].type != OP || (Operator_t)s[*p].data != DUMMY)
-        return SyntaxError(s, p, ";");
-
-    (*p)++;
-    
     TreeNode_t *Op = _DUMMY;
     Op->left = left;
     Op->right = GetOP(Tree, s, p);
@@ -53,7 +48,7 @@ TreeNode_t *GetIF(Tree_t *Tree, Token_t s[MAX_TOKENS], int *p)
         return SyntaxError(s, p, "(");
     (*p)++;
     TreeNode_t *Condition = GetE(Tree, s, p);
-    if (s[*p].type != OP && s[*p].data != OBR)
+    if (s[*p].type != OP && s[*p].data != CBR)
         return SyntaxError(s, p, ")");
     (*p)++;
     TreeNode_t *Operation = GetOP(Tree, s, p);
@@ -68,6 +63,10 @@ TreeNode_t *GetA(Tree_t *Tree, Token_t s[MAX_TOKENS], int *p)
         return SyntaxError(s, p, "= after a variable name");
     (*p)++;
     TreeNode_t *expr = GetE(Tree, s, p);
+
+    if (s[*p].type != OP || (Operator_t)s[*p].data != DUMMY)
+        return SyntaxError(s, p, ";");
+    (*p)++;
 
     return _ASSIGN(var, expr);
 }
