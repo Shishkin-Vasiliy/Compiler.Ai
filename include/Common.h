@@ -16,7 +16,8 @@ typedef double TreeElem_t;
 const TreeElem_t POIZON_VAL = 0x0D01B0EB;
 
 const int DATA_SIZE = 64;
-const int MAX_VARS = 1000;
+const int MAX_VARS = 100;
+const int MAX_TOKENS = 1000;
 const TreeElem_t ERROR_VAL = 0xFFFFFFFF;
 const TreeElem_t TEMP_VAL = 0x00BADA55;
 
@@ -38,6 +39,10 @@ enum Operator_t {
     LOG,
     ASSIGN,
     IF,
+    OBR,
+    CBR,
+    DUMMY,
+    TERMINAL,
     OP_COUNT
 };
 
@@ -54,13 +59,18 @@ struct TreeNode_t {
 };
 
 struct Var_t {
-    TreeElem_t data;
+    int address;
     char *name;
 };
 
 struct Tree_t {
     TreeNode_t *root;
     Var_t VarList[MAX_VARS];
+};
+
+struct Token_t {
+    Type_t type;
+    TreeElem_t data;
 };
 
 enum TreeErr_t {

@@ -3,77 +3,78 @@
 #include "Tree.h"
 #include "DSL.h"
 #include "Tools.h"
-#include "Parsing.h"
+#include "Parser.h"
 
-TreeNode_t *GetG(Tree_t *Tree, char *s, int *p)
+TreeNode_t *GetG(Tree_t *Tree, Token_t s[MAX_TOKENS], int *p)
 {
     TreeNode_t *val = GetOP(Tree, s, p);
 
-    while (('A' <= s[*p] && s[*p] <= 'Z') ||
-           ('a' <= s[*p] && s[*p] <= 'z'))
-        val = GetOP(Tree, s, p);
-
-    if (s[*p] != '$')
+    if (s[*p].type != OP && s[*p].data != TERMINAL)
         return SyntaxError(s, p, "$");
     (*p)++; 
+
     return val;
 }
 
-TreeNode_t *GetOP(Tree_t *Tree, char *s, int *p)
+TreeNode_t *GetFunc(Tree_t *Tree, Token_t s[MAX_TOKENS], int *p)
 {
-    TreeNode_t *Op = NULL;
+}
 
-    if (s[*p] == 'i' && s[*p + 1] == 'f')
+TreeNode_t *GetOP(Tree_t *Tree, Token_t s[MAX_TOKENS], int *p)
+{
+    if (s[*p].type == OP && s[*p].data == (Operator_t)TERMINAL)
+        return NULL;
+
+    TreeNode_t *Op = _DUMMY;
+
+    if (s[*p].type == OP && s[*p].data == IF)
     {
-        (*p) += 2;
-        Op = GetIF(Tree, s, p);
+        (*p)++;
+        Op->left = GetIF(Tree, s, p);
     }
     else 
-    {
-        Op = GetA (Tree, s, p);
-        if (s[*p] != ';')
-            return SyntaxError(s, p, ";");
-        (*p)++;
-    }
-    
+        Op->left = GetA(Tree, s, p);
+
+    Op->right = GetOP(Tree, s, p);
+
     return Op;
 }
 
-TreeNode_t *GetIF(Tree_t *Tree, char *s, int *p)
+TreeNode_t *GetIF(Tree_t *Tree, Token_t s[MAX_TOKENS], int *p)
 {
-    if (s[*p] != '(')
+    if (s[*p].type != OP && s[*p].data != OBR)
         return SyntaxError(s, p, "(");
     (*p)++;
     TreeNode_t *Condition = GetE(Tree, s, p);
-    if (s[*p] != ')')
+    if (s[*p].type != OP && s[*p].data != OBR)
         return SyntaxError(s, p, ")");
     (*p)++;
     TreeNode_t *Operation = GetOP(Tree, s, p);
 
-    return _IF(Condition, Operation);            //// сделать DSL для ифа
+    return _IF(Condition, Operation);
 }
 
-TreeNode_t *GetA(Tree_t *Tree, char *s, int *p)
+TreeNode_t *GetA(Tree_t *Tree, Token_t s[MAX_TOKENS], int *p)
 {
     TreeNode_t *var = GetV(Tree, s, p);
-    if (s[*p] != '=')
+    if (s[*p].type != OP && s[*p].data != ASSIGN)
         return SyntaxError(s, p, "= after a variable name");
     (*p)++;
     TreeNode_t *expr = GetE(Tree, s, p);
 
-    return _ASSIGN(var, expr);                  //// сделать DSL для присваивания
+    return _ASSIGN(var, expr);
 }
 
-TreeNode_t *GetE(Tree_t *Tree, char *s, int *p)
+TreeNode_t *GetE(Tree_t *Tree, Token_t s[MAX_TOKENS], int *p)
 {
     TreeNode_t *val = GetT(Tree, s, p);
 
-    while (s[*p] == '+' || s[*p] == '-')
+    while (s[*p].type == OP && (s[*p].data == ADD || s[*p].data == SUB))
     {
-        char op = s[*p];
+        Operator_t op = (Operator_t)s[*p].data;
         (*p)++;
         TreeNode_t *val2 = GetT(Tree, s, p);
-        if(op == '+')
+        if(op == ADD)
         {
             TreeNode_t *temp = _ADD(val, val2);
             val = temp;
@@ -87,16 +88,16 @@ TreeNode_t *GetE(Tree_t *Tree, char *s, int *p)
     return val;
 }
 
-TreeNode_t *GetT(Tree_t *Tree, char *s, int *p)
+TreeNode_t *GetT(Tree_t *Tree, Token_t s[MAX_TOKENS], int *p)
 {
     TreeNode_t *val = GetD(Tree, s, p);
 
-    while (s[*p] == '*' || s[*p] == '/')
+    while (s[*p].type == OP && (s[*p].data == MUL || s[*p].data == DIV))
     {
-        char op = s[*p];
+        Operator_t op = (Operator_t)s[*p].data;
         (*p)++;
         TreeNode_t *val2 = GetD(Tree, s, p);
-        if (op == '*')
+        if (op == MUL)
         {
             TreeNode_t *temp = _MUL(val, val2);
             val = temp;
@@ -110,10 +111,10 @@ TreeNode_t *GetT(Tree_t *Tree, char *s, int *p)
     return val;
 }
 
-TreeNode_t *GetD(Tree_t *Tree, char *s, int *p)
+TreeNode_t *GetD(Tree_t *Tree, Token_t s[MAX_TOKENS], int *p)
 {
     TreeNode_t *val = GetP(Tree, s, p);
-    while (s[*p] == '^')
+    while (s[*p].type == OP && s[*p].data == POW)
     {
         (*p)++;
         TreeNode_t *val2 = GetP(Tree, s, p);
@@ -123,24 +124,63 @@ TreeNode_t *GetD(Tree_t *Tree, char *s, int *p)
     return val;
 }
 
-TreeNode_t *GetP(Tree_t *Tree, char *s, int *p)
+TreeNode_t *GetP(Tree_t *Tree, Token_t s[MAX_TOKENS], int *p)
 {
-    if (s[*p] == '(')
+    if (s[*p].type == OP && s[*p].data == OBR)
     {
         (*p)++;
         TreeNode_t *val = GetE(Tree, s, p);
-        if (s[*p] != ')')
+        if (s[*p].type != OP || s[*p].data != CBR)
             return SyntaxError(s, p, ")");
         (*p)++;
         return val;
     }
-    if (('A' <= s[*p] && s[*p] <= 'Z') ||
-        ('a' <= s[*p] && s[*p] <= 'z'))
+    if (s[*p].type == VAR)
         return GetV(Tree, s, p);
-    if (('0' <= s[*p] && s[*p] <= '9'))
+    if (s[*p].type == NUM)
         return GetN(Tree, s, p);
 
-    return SyntaxError(s, p, "an number or a variable");
+    return SyntaxError(s, p, "a number or a variable");
+}
+
+TreeNode_t *GetN(Tree_t *Tree, Token_t s[MAX_TOKENS], int *p)
+{
+    if (s[*p].type != NUM)
+        return SyntaxError(s, p, "a number");
+    
+    TreeElem_t val = s[*p].data;
+    (*p)++;
+
+    return _NUM(val);
+}
+
+TreeNode_t *GetV(Tree_t *Tree, Token_t s[MAX_TOKENS], int *p)
+{
+    if (s[*p].type != VAR)
+        return SyntaxError(s, p, "a var");
+    int var_num = s[*p].data;
+    TreeNode_t *var_node = _VAR(var_num);
+    Tree->VarList[var_num].address = var_num;
+    (*p)++;
+
+    return var_node;
+}
+
+// for lexer
+    //sscanf(s + (*p), "%m[A-Za-z]%n", &var_name, &offset);
+    //(*p) += offset;
+    //var_num = HashString(s);
+
+TreeNode_t *SyntaxError(Token_t s[MAX_TOKENS], int *p, const char *msg)
+{
+    //printf(RED "Syntax Error" RESET " detected %c at position %d\n", s[*p], *p);
+    //printf("%s\n", s);
+    for (int i = 0; i < *p; i++)
+        printf(" ");
+    printf(RED "^" RESET "\n");
+    printf("Expected: " BRIGHT_GREEN "%s" RESET "\n", msg);
+
+    return NULL;
 }
 
 //TreeNode_t *GetF(char *s, int *p)
@@ -204,48 +244,3 @@ TreeNode_t *GetP(Tree_t *Tree, char *s, int *p)
 //
 //    return mantisse_sign * mantisse * exponent;
 //}
-
-TreeNode_t *GetN(Tree_t *Tree, char *s, int *p)
-{
-    double val = 0;
-    int temp_p = *p;
-
-    while ('0' <= s[*p] && s[*p] <= '9')
-    {
-        val = val * 10 + s[*p] - '0';
-        (*p)++;
-    }   
-    if (temp_p == *p)
-        return SyntaxError(s, p, "Number");
-
-    return _NUM(val);
-}
-
-TreeNode_t *GetV(Tree_t *Tree, char *s, int *p)
-{
-    TreeNode_t *var_node = NULL;
-    char *var_name = NULL;
-    int var_num = -1;
-    int offset = 0;
-
-    sscanf(s + (*p), "%m[A-Za-z]%n", &var_name, &offset);
-    (*p) += offset;
-    var_num = HashString(s);
-
-    var_node = _VAR(var_num);
-    Tree->VarList[var_num].name = var_name;
-
-    return var_node;
-}
-
-TreeNode_t *SyntaxError(char *s, int *p, const char *msg)
-{
-    printf(RED "Syntax Error" RESET " detected %c at position %d\n", s[*p], *p);
-    printf("%s\n", s);
-    for (int i = 0; i < *p; i++)
-        printf(" ");
-    printf(RED "^" RESET "\n");
-    printf("Expected: " BRIGHT_GREEN "%s" RESET "\n", msg);
-
-    return NULL;
-}

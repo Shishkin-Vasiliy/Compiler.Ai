@@ -15,6 +15,7 @@
 #define _LOG(left)          NewNode(OP, LOG, left, NULL)
 #define _ASSIGN(left, right)NewNode(OP, ASSIGN, left, right)
 #define _IF(left, right)    NewNode(OP, IF, left, right)
+#define _DUMMY              NewNode(OP, DUMMY, NULL, NULL)
 
 #define _DL Diff(Tree, Curr->left)
 #define _DR Diff(Tree, Curr->right)
@@ -64,15 +65,18 @@ do                                      \
     is_tree_changing = TREE_IS_CHANGING;\
 } while(0)
 
-void dot_ADD(TreeNode_t *Curr, FILE *fp);
-void dot_SUB(TreeNode_t *Curr, FILE *fp);
-void dot_MUL(TreeNode_t *Curr, FILE *fp);
-void dot_DIV(TreeNode_t *Curr, FILE *fp);
-void dot_POW(TreeNode_t *Curr, FILE *fp);
-void dot_SIN(TreeNode_t *Curr, FILE *fp);
-void dot_COS(TreeNode_t *Curr, FILE *fp);
-void dot_LOG(TreeNode_t *Curr, FILE *fp);
-void dot_ASSIGN(TreeNode_t *Curr, FILE *fp);
-void dot_IF(TreeNode_t *Curr, FILE *fp);
+void dot_ADD      (TreeNode_t *Curr, FILE *fp);
+void dot_SUB      (TreeNode_t *Curr, FILE *fp);
+void dot_MUL      (TreeNode_t *Curr, FILE *fp);
+void dot_DIV      (TreeNode_t *Curr, FILE *fp);
+void dot_POW      (TreeNode_t *Curr, FILE *fp);
+void dot_SIN      (TreeNode_t *Curr, FILE *fp);
+void dot_COS      (TreeNode_t *Curr, FILE *fp);
+void dot_LOG      (TreeNode_t *Curr, FILE *fp);
+void dot_ASSIGN   (TreeNode_t *Curr, FILE *fp);
+void dot_IF       (TreeNode_t *Curr, FILE *fp);
+void dot_OBR      (TreeNode_t *Curr, FILE *fp);
+void dot_CBR      (TreeNode_t *Curr, FILE *fp);
+void dot_DUMMY   (TreeNode_t *Curr, FILE *fp);
 
 #endif

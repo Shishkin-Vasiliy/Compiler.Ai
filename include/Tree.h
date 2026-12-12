@@ -17,4 +17,6 @@ void DescribeTree(Tree_t *Tree, TreeNode_t *Curr, FILE *fp);
 void DescribeNodes(Tree_t *Tree, TreeNode_t *Curr, FILE *fp);
 void DescribeEdges(Tree_t *Tree, TreeNode_t *Curr, FILE *fp);
 
+void PrintTree(TreeNode_t *Curr);
+
 #endif

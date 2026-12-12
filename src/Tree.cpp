@@ -57,3 +57,19 @@ TreeNode_t *Copy(TreeNode_t *Curr)
 
     return NewNode(Curr->type, Curr->data, Copy_left, Copy_right);
 }
+
+void PrintTree(TreeNode_t *Curr)
+{
+    
+    if (Curr->left)
+        PrintTree(Curr->left);
+
+    printf("address = %p\n", Curr);
+    printf("type = %d\n", Curr->type);
+    printf("data = %lg\n", Curr->data);
+    printf("left = %p\n", Curr->left);
+    printf("right = %p\n\n", Curr->right);
+
+    if (Curr->right)
+        PrintTree(Curr->right);
+}
