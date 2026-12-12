@@ -25,16 +25,23 @@ TreeNode_t *GetOP(Tree_t *Tree, Token_t s[MAX_TOKENS], int *p)
     if (s[*p].type == OP && s[*p].data == (Operator_t)TERMINAL)
         return NULL;
 
-    TreeNode_t *Op = _DUMMY;
+    TreeNode_t *left  = NULL;
 
     if (s[*p].type == OP && s[*p].data == IF)
     {
         (*p)++;
-        Op->left = GetIF(Tree, s, p);
+        left = GetIF(Tree, s, p);
     }
     else 
-        Op->left = GetA(Tree, s, p);
+        left = GetA(Tree, s, p);
 
+    if (s[*p].type != OP || (Operator_t)s[*p].data != DUMMY)
+        return SyntaxError(s, p, ";");
+
+    (*p)++;
+    
+    TreeNode_t *Op = _DUMMY;
+    Op->left = left;
     Op->right = GetOP(Tree, s, p);
 
     return Op;
