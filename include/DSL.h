@@ -4,7 +4,7 @@
 #include "Common.h"
 
 #define _NUM(data)          NewNode(NUM, data, NULL, NULL)
-#define _VAR(var_num)       NewNode(VAR, (TreeElem_t)var_num, NULL, NULL)
+#define _NAME(var_num)      NewNode(NAME, (TreeElem_t)var_num, NULL, NULL)
 #define _ADD(left, right)   NewNode(OP, ADD, left, right)
 #define _SUB(left, right)   NewNode(OP, SUB, left, right)
 #define _MUL(left, right)   NewNode(OP, MUL, left, right)
@@ -16,7 +16,7 @@
 #define _ASSIGN(left, right)NewNode(OP, ASSIGN, left, right)
 #define _IF(left, right)    NewNode(OP, IF, left, right)
 #define _WHILE(left, right) NewNode(OP, WHILE, left, right)
-#define _DUMMY              NewNode(OP, DUMMY, NULL, NULL)
+#define _DIVIDER            NewNode(OP, DIVIDER, NULL, NULL)
 
 #define _DL Diff(Tree, Curr->left)
 #define _DR Diff(Tree, Curr->right)
@@ -79,6 +79,6 @@ void dot_IF       (TreeNode_t *Curr, FILE *fp);
 void dot_WHILE    (TreeNode_t *Curr, FILE *fp);
 void dot_OBR      (TreeNode_t *Curr, FILE *fp);
 void dot_CBR      (TreeNode_t *Curr, FILE *fp);
-void dot_DUMMY    (TreeNode_t *Curr, FILE *fp);
+void dot_DIVIDER    (TreeNode_t *Curr, FILE *fp);
 
 #endif

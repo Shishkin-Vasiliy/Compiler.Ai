@@ -112,7 +112,7 @@ static DotOperator_t DotOperatorTable[] = {
     dot_WHILE,
     dot_OBR,
     dot_CBR,
-    dot_DUMMY
+    dot_DIVIDER
 };  
 
 void DescribeTree(Tree_t *Tree, TreeNode_t *Curr, FILE *fp)

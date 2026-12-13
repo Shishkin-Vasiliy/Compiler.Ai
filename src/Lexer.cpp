@@ -1,94 +1,34 @@
 #include "Lexer.h"
 
-struct OperatorCtx_t {
-    const char *name;
-    Operator_t Op;
-};
-
-static const OperatorCtx_t OperatorTable[] = {
-    {"+",     ADD},
-    {"-",     SUB},
-    {"*",     MUL},
-    {"/",     DIV},
-    {"^",     POW},
-    {"sin",   SIN},
-    {"cos",   COS},
-    {"log",   LOG},
-    {"=",     ASSIGN},
+static const KeyWordCtx_t KeyWordTable[] = {
     {"if",    IF},
     {"while", WHILE},
-    {"(",     OBR},
-    {")",     CBR},
-    {";",     DUMMY},
-    {"$",     TERMINAL}
+    {"func",  FUNC}
 };
 
 void Lexer(char *s, char *ns, Token_t Tokens[])
 {
     int num_tokens      = 0;
-    int num_vars        = 0;
-    char buf[DATA_SIZE] = {};
-    int is_identifier   = 0;
-    int is_operator     = 0;
     int p               = 0;
 
     FirstPass(s, ns);
 
     while (ns[p] != '$')
     {
-        is_identifier   = 0;
-        is_operator     = 0;
-
-        if ('0' <= ns[p] && ns[p] <= '9')
-        {
-            TreeElem_t val = ReadNum(ns, &p);
-            Tokens[num_tokens].type = NUM;
-            Tokens[num_tokens].data = val;
-            Tokens[num_tokens].pos  = p;
-            num_tokens++; 
-            continue;
-        }
-
-        else
-        {
-            is_operator = ReadOperator(ns, &p, buf);
-
-            if (is_operator)
-            {
-                for (int i = 0; i < OP_COUNT; i++)
-                {
-                    if (strcmp(buf, OperatorTable[i].name) == 0)
-                    {
-                        Tokens[num_tokens].type = OP;
-                        Tokens[num_tokens].data = OperatorTable[i].Op;
-                        Tokens[num_tokens].pos  = p;
-                        num_tokens++;
-                        break;
-                    }
-                }
-            }
-
-            if (!is_operator)
-                is_identifier = ReadIdentifier(ns, &p, buf);
-
-            if (is_identifier && !is_operator)
-            {
-                Tokens[num_tokens].type = VAR;
-                Tokens[num_tokens].data = (TreeElem_t)num_vars;
-                Tokens[num_tokens].pos  = p;
-                num_tokens++;
-                num_vars++;
-                continue;
-            }
-        }
+        if (isdigit(ns[p]))
+            ReadNum(Tokens, &num_tokens, ns, &p);
+        else if (ns[p] == ';')
+            ReadDivider(Tokens, &num_tokens, ns, &p);
+        else if (IsMathOp(s[p]))
+            ReadOperator(Tokens, &num_tokens, ns, &p);
+        else 
+            ReadWord(Tokens, &num_tokens, ns, &p);
     }
 
-    Tokens[num_tokens].type = OP;
-    Tokens[num_tokens].data = TERMINAL;
-    Tokens[num_tokens].pos  = p;
+    Tokens[num_tokens].type = TERMINAL;
 }
 
-TreeElem_t ReadNum(char *s, int *p)
+TreeElem_t ReadNum(Token_t Tokens[], int *num_tokens, char *s, int *p)
 {
     TreeElem_t val  = 0;
     char *start_ptr = s + (*p);
@@ -100,60 +40,129 @@ TreeElem_t ReadNum(char *s, int *p)
     if (end_ptr == start_ptr)
         return ERROR_VAL;
 
+    Tokens[*num_tokens].type      = NUM;
+    Tokens[*num_tokens].value.num = val; 
+    
+    (*num_tokens)++;
+
     return val;
 }
 
-int ReadIdentifier(char *s, int *p, char *buf)
+void ReadDivider(Token_t Tokens[], int *num_tokens, char *s, int *p)
 {
-    int is_identifier = 0;
-    int num_elems = 0;
+    Tokens[*num_tokens].type = DIVIDER;
+
+    (*num_tokens)++;
+    (*p)++;
+}
+
+int IsMathOp(char ch)
+{
+    if (strchr("+-*/^=()", ch) != NULL)
+        return 1;
+    return 0;
+}
+
+void ReadOperator(Token_t Tokens[], int *num_tokens, char *ns, int *p)
+{
+    char symbol = ns[*p];
+
+    Tokens[*num_tokens].type = OP;
+
+    switch(symbol)
+    {
+        case '+':
+            Tokens[*num_tokens].value.op = ADD;
+        break;
+
+        case '-':
+            Tokens[*num_tokens].value.op = SUB;
+        break;
+
+        case '*':
+            Tokens[*num_tokens].value.op = MUL;
+        break;
+
+        case '/':
+            Tokens[*num_tokens].value.op = DIV;
+        break;
+
+        case '^':
+            Tokens[*num_tokens].value.op = POW;
+        break;
+
+        case '=':
+            Tokens[*num_tokens].value.op = ASSIGN;
+        break;
+
+        case '(':
+            Tokens[*num_tokens].value.op = OBR;
+        break;
+
+        case ')':
+            Tokens[*num_tokens].value.op = CBR;
+        break;
+
+        case '{':
+            Tokens[*num_tokens].value.op = FOBR;
+        break;
+
+        case '}':
+            Tokens[*num_tokens].value.op = FCBR;
+        break;
+
+        default:
+            ;
+    }    
+
+    (*num_tokens)++;
+    (*p)++;
+}
+
+void ReadWord(Token_t Tokens[], int *num_tokens, char *ns, int *p);
+{
+    char buf[DATA_SIZE] = {};
+    int i = 0;
+    int is_keyword = 0;
 
     while (strchr("+-*/^=();$", s[*p]) == NULL)
     {
-        buf[num_elems] = s[*p];
+        buf[i] = ns[*p];
         num_elems++;
         (*p)++;
     }
     buf[num_elems] = '\0';
 
-    if (num_elems != 0)
-        is_identifier = 1;
+    is_keyword = ReadKeyWord(Tokens, num_tokens, buf);
 
-    return is_identifier;
+    if (!is_keyword)
+        is_name = ReadName(Tokens, num_tokens, buf);
 }
 
-int ReadOperator(char *s, int *p, char *buf)
+int ReadKeyWord(Token_t Tokens[], int *num_tokens, char *buf)
 {
-    int is_operator = 0;
+    int is_keyword = 0;
 
-    switch(s[*p])
+    for (int i = 0; i < KEYWORD_COUNT; i++)
     {
-        case '+': case '-': case '*': case '/': case '^': 
-        case '=': case '(': case ')': case ';': case '$':
+        if (strcmp(buf, KeyWordTable) == 0)
         {
-            buf[0] = s[*p];
-            buf[1] = '\0';
-            is_operator = 1;
-            (*p)++;
+            Tokens[*num_tokens].type    = KEYWORD;
+            Tokens[*num_tokens].keyword = (KeyWord_t)i; 
+            (*num_tokens)++;
+            is_keyword = 1;
+            break;
         }
-        break;
-
-        case 'i': case 'w': case 'c': case 's': case 'l':
-        {
-            int i = 0;
-            while (strchr("+-*/^=();$", s[*p]) == NULL) 
-            {
-                buf[i] = s[*p];
-                i++;
-                (*p)++;
-            }
-            if (i != 0)
-                is_operator = 1;
-        }
-        break;
     }
+}
 
-    return is_operator;
+int ReadName(Token_t Tokens[], int *num_tokens, char *buf)
+{
+    Tokens[*num_tokens].type       = NAME;
+    Tokens[*num_tokens].value.name = strdup(buf);
+    (*num_tokens)++;
+    
+    return 0;
 }
 
 void FirstPass(char *s, char *ns)

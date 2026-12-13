@@ -5,73 +5,146 @@
 #include "Tools.h"
 #include "Parser.h"
 
-TreeNode_t *GetG(Tree_t *Tree, Token_t t[MAX_TOKENS], char *ns, int *p)
+TreeNode_t *GetG(Tree_t *Tree, Token_t t[], char *ns, int *p)
 {
-    TreeNode_t *val = GetOP(Tree, t, ns, p);
+    TreeNode_t *root = GetString(Tree, t, ns, p);
+    TreeNode_t *curr = root;
 
-    if (t[*p].type != OP && t[*p].data != TERMINAL)
-        return SyntaxError(t, ns, p, "$");
-    (*p)++; 
-
-    return val;
-}
-
-TreeNode_t *GetFunc(Tree_t *Tree, Token_t t[MAX_TOKENS], char *ns, int *p)
-{
-}
-
-TreeNode_t *GetOP(Tree_t *Tree, Token_t t[MAX_TOKENS], char *ns, int *p)
-{
-    if (t[*p].type == OP && t[*p].data == (Operator_t)TERMINAL)
-        return NULL;
-
-    TreeNode_t *left  = NULL;
-
-    if (t[*p].type == OP && t[*p].data == IF)
+    while (t[*p].type != TERMINAL)
     {
+        TreeNode_t *to_connect = GetString(Tree, t, ns, p);
+        curr->right            = to_connect;
+        curr                   = curr->right;
+    }
+
+    return curr;
+}
+
+TreeNode_t GetString(Tree_t *Tree, Token_t t[], char *ns, int *p)
+{
+    TreeNode_t *curr = NULL;
+    TreeNode_t *left = NULL;
+
+    switch (t[*p].type)
+    {
+        case KEYWORD:   left = GetKeyWord (Tree, t, ns, p); break;
+        case NAME:      left = GetName    (Tree, t, ns, p); break;
+        case NUM:
+        case OP:
+        case DIVIDER:
+        case TERMINAL:
+        default:        return NULL;
+    }
+
+    if (t[*p].type == DIVIDER)
+    {
+        curr = _DIVIDER;
+        curr->left = left;
         (*p)++;
-        left = GetIF(Tree, t, ns, p);
     }
     else
-        left = GetA(Tree, t, ns, p);
+        return SyntaxError(t, ns, p, ";");
 
-    TreeNode_t *Op = _DUMMY;
+    return curr;
+}
+
+TreeNode_t *GetName (Tree_t *Tree, Token_t t[], char *ns, int *p)
+{
+    if (t[*p + 1].type == OP && t[*p + 1].value.op == OBR)
+        return GetFuncName(Tree, t, ns, p);
+    else 
+        return GetVarName(Tree, t, ns, p);
+}
+
+TreeNode_t *GetFuncName(Tree_t *Tree, Token_t t[], char *ns, int *p)
+{
+    (*p)++;
+
+    TreeNode_t *curr = _NAME;
+}
+
+TreeNode_t *GetKeyWord (Tree_t *Tree, Token_t t[], char *ns, int *p)
+{
+    TreeNode_t *curr = NULL;
+
+    switch(t[*p].value.keyword)
+    {
+        case IF:      curr = GetIf       (Tree, t, ns, p);
+        case WHILE:   curr = GetWhile    (Tree, t, ns, p);
+        case FUNC:    curr = GetFuncInit (Tree, t, ns, p);
+        default:
+            ;
+    }
+
+    return curr;
+}
+
+TreeNode_t *GetOp(Tree_t *Tree, Token_t t[], char *ns, int *p)
+{
+    if (t[*p].type == TERMINAL)
+        return NULL;
+
+    TreeNode_t *left = GetAssign(Tree, t, ns, p);
+
+    TreeNode_t *Op = _DIVIDER;
     Op->left = left;
-    Op->right = GetOP(Tree, t, ns, p);
+    Op->right = GetOp(Tree, t, ns, p);
 
     return Op;
 }
 
-TreeNode_t *GetIF(Tree_t *Tree, Token_t t[MAX_TOKENS], char *ns, int *p)
+TreeNode_t *GetIf(Tree_t *Tree, Token_t t[], char *ns, int *p)
 {
-    if (t[*p].type != OP && t[*p].data != OBR)
+    if (t[*p].type != OP || t[*p].data != OBR)
         return SyntaxError(t, ns, p, "(");
     (*p)++;
+
     TreeNode_t *Condition = GetE(Tree, t, ns, p);
-    if (t[*p].type != OP && t[*p].data != CBR)
+
+    if (t[*p].type != OP || t[*p].data != CBR)
         return SyntaxError(t, ns, p, ")");
     (*p)++;
-    TreeNode_t *Operation = GetOP(Tree, t, ns, p);
+
+    TreeNode_t *Operation = GetOp(Tree, t, ns, p);
 
     return _IF(Condition, Operation);
 }
 
-TreeNode_t *GetA(Tree_t *Tree, Token_t t[MAX_TOKENS], char *ns, int *p)
+TreeNode_t *GetWhile(Tree_t *Tree, Token_t t[], char *ns, int *p)
+{
+    if (t[*p].type != OP || t[*p].data != OBR)
+        return SyntaxError(t, ns, p, "(");
+    (*p)++;
+
+    TreeNode_t *Condition = GetE(Tree, t, ns, p);
+
+    if (t[*p].type != OP || t[*p].data != CBR)
+        return SyntaxError(t, ns, p, ")");
+    (*p)++;
+
+    TreeNode_t *Operation = GetOp(Tree, t, ns, p);
+
+    return _WHILE(Condition, Operation);
+}
+
+TreeNode_t *GetAssign(Tree_t *Tree, Token_t t[], char *ns, int *p)
 {
     TreeNode_t *var = GetV(Tree, t, ns, p);
-    if (t[*p].type != OP && t[*p].data != ASSIGN)
+
+    if (t[*p].type != OP || t[*p].data != ASSIGN)
         return SyntaxError(t, ns, p, "= after a variable name");
     (*p)++;
+
     TreeNode_t *expr = GetE(Tree, t, ns, p);
 
-    if (t[*p].type != OP || (Operator_t)t[*p].data != DUMMY)
+    if (t[*p].type != OP || (Operator_t)t[*p].data != DIVIDER)
         return SyntaxError(t, ns, p, ";");
     (*p)++;
 
     return _ASSIGN(var, expr);
 }
 
-TreeNode_t *GetE(Tree_t *Tree, Token_t t[MAX_TOKENS], char *ns, int *p)
+TreeNode_t *GetE(Tree_t *Tree, Token_t t[], char *ns, int *p)
 {
     TreeNode_t *val = GetT(Tree, t, ns, p);
 
@@ -94,7 +167,7 @@ TreeNode_t *GetE(Tree_t *Tree, Token_t t[MAX_TOKENS], char *ns, int *p)
     return val;
 }
 
-TreeNode_t *GetT(Tree_t *Tree, Token_t t[MAX_TOKENS], char *ns, int *p)
+TreeNode_t *GetT(Tree_t *Tree, Token_t t[], char *ns, int *p)
 {
     TreeNode_t *val = GetD(Tree, t, ns, p);
 
@@ -117,7 +190,7 @@ TreeNode_t *GetT(Tree_t *Tree, Token_t t[MAX_TOKENS], char *ns, int *p)
     return val;
 }
 
-TreeNode_t *GetD(Tree_t *Tree, Token_t t[MAX_TOKENS], char *ns, int *p)
+TreeNode_t *GetD(Tree_t *Tree, Token_t t[], char *ns, int *p)
 {
     TreeNode_t *val = GetP(Tree, t, ns, p);
     while (t[*p].type == OP && t[*p].data == POW)
@@ -130,7 +203,7 @@ TreeNode_t *GetD(Tree_t *Tree, Token_t t[MAX_TOKENS], char *ns, int *p)
     return val;
 }
 
-TreeNode_t *GetP(Tree_t *Tree, Token_t t[MAX_TOKENS], char *ns, int *p)
+TreeNode_t *GetP(Tree_t *Tree, Token_t t[], char *ns, int *p)
 {
     if (t[*p].type == OP && t[*p].data == OBR)
     {
@@ -149,7 +222,7 @@ TreeNode_t *GetP(Tree_t *Tree, Token_t t[MAX_TOKENS], char *ns, int *p)
     return SyntaxError(t, ns, p, "a number or a variable");
 }
 
-TreeNode_t *GetN(Tree_t *Tree, Token_t t[MAX_TOKENS], char *ns, int *p)
+TreeNode_t *GetN(Tree_t *Tree, Token_t t[], char *ns, int *p)
 {
     if (t[*p].type != NUM)
         return SyntaxError(t, ns, p, "a number");
@@ -160,7 +233,7 @@ TreeNode_t *GetN(Tree_t *Tree, Token_t t[MAX_TOKENS], char *ns, int *p)
     return _NUM(val);
 }
 
-TreeNode_t *GetV(Tree_t *Tree, Token_t t[MAX_TOKENS], char *ns, int *p)
+TreeNode_t *GetV(Tree_t *Tree, Token_t t[], char *ns, int *p)
 {
     if (t[*p].type != VAR)
         return SyntaxError(t, ns, p, "a var");
@@ -172,7 +245,7 @@ TreeNode_t *GetV(Tree_t *Tree, Token_t t[MAX_TOKENS], char *ns, int *p)
     return var_node;
 }
 
-TreeNode_t *SyntaxError(Token_t t[MAX_TOKENS], char *ns, int *p, const char *msg)
+TreeNode_t *SyntaxError(Token_t t[], char *ns, int *p, const char *msg)
 {
     int pos = t[*p].pos;
     printf(RED "Syntax Error:" RESET "\n");

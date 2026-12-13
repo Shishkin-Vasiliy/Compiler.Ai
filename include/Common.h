@@ -17,6 +17,7 @@ const TreeElem_t POIZON_VAL = 0x0D01B0EB;
 
 const int DATA_SIZE  = 64;
 const int MAX_VARS   = 100;
+const int MAX_FUNCS  = 100;
 const int MAX_TOKENS = 1000;
 const int CODE_SIZE  = 1000000;
 const TreeElem_t ERROR_VAL = 0xFFFFFFFF;
@@ -25,28 +26,53 @@ const TreeElem_t TEMP_VAL = 0x00BADA55;
 enum Type_t {
     OP,
     NUM,
-    VAR,
+    KEYWORD,
+    NAME,
+    DIVIDER,
+    TERMINAL,
     UNKNOWN_TYPE
 };
-
+ 
 enum Operator_t {
     ADD,
     SUB,
     MUL,
     DIV,
     POW,
-    SIN,
-    COS,
-    LOG,
     ASSIGN,
-    IF,
-    WHILE,
     OBR,
     CBR,
-    DUMMY,
-    TERMINAL,
+    FOBR,
+    FCBR,
     OP_COUNT
 };
+
+enum KeyWord_t {
+    IF,
+    WHILE,
+    FUNC,
+    KEYWORD_COUNT
+};
+
+struct NameNode
+{
+    char *name;
+    FuncOrVar_t type;
+    int index;
+};
+
+union Value_t
+{
+    TreeElem_t num;
+    NameNode name;
+    Operator_t op;
+    KeyWord_t keyword;
+};
+
+enum FuncOrVar_t {
+    FuncName = 1,
+    VarName  = 2
+}
 
 enum IsOptimized_t {
     TREE_IS_OPTIMIZED,
@@ -61,19 +87,32 @@ struct TreeNode_t {
 };
 
 struct Var_t {
-    int address;
+    int num;
     char *name;
+};
+
+struct Func_t {
+    int num;
+    char *name;
+};
+
+struct NameTable_t {
+    Var_t VarTable[MAX_VARS];
+    Func_t FuncTable[MAX_FUNCS];
 };
 
 struct Tree_t {
     TreeNode_t *root;
-    Var_t VarList[MAX_VARS];
 };
 
 struct Token_t {
     Type_t type;
-    TreeElem_t data;
-    int pos;
+    Value_t value;
+};
+
+struct KeyWordCtx_t {
+    const char *name;
+    KeyWord_t KeyWord;
 };
 
 enum TreeErr_t {

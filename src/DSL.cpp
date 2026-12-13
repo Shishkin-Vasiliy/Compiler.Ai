@@ -80,7 +80,7 @@ void dot_CBR      (TreeNode_t *Curr, FILE *fp)
     fprintf(fp, "node_%p [shape=Mrecord; style=filled; fillcolor=\"#DB7093\"; fontcolor=\"#FFFFFF\";\n", Curr);
     fprintf(fp, "       label=\"  { ) }\"];\n");
 }
-void dot_DUMMY   (TreeNode_t *Curr, FILE *fp)
+void dot_DIVIDER   (TreeNode_t *Curr, FILE *fp)
 {
     fprintf(fp, "node_%p [shape=Mrecord; style=filled; fillcolor=\"#DB7093\"; fontcolor=\"#FFFFFF\";\n", Curr);
     fprintf(fp, "       label=\"  { ; }\"];\n");

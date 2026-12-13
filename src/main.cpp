@@ -19,7 +19,6 @@ int main(void)
 
     Tree_t Tree = {};
 
-
     Token_t Tokens[MAX_TOKENS] = {};
 
     ////   обернуть в функцию получения строки
@@ -31,9 +30,9 @@ int main(void)
     ////
     Lexer(buf, ns, Tokens);
  
-    Tree.root = GetG(&Tree, Tokens, ns, &p);
+    //Tree.root = GetG(&Tree, Tokens, ns, &p);
 
-    TreeDump(&Tree, &TreeLogCtx);
+    //TreeDump(&Tree, &TreeLogCtx);
 
     LogDeinit(&TreeLogCtx);
     TreeDtor(&Tree);
