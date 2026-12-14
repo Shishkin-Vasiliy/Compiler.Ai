@@ -322,3 +322,15 @@ void PrintTokens(Token_t Tokens[], int num_tokens)
         }
     }
 }
+
+void FreeTokens(Token_t Tokens[], int num_tokens)
+{
+    for (int i = 0; i < num_tokens; i++)
+    {
+        if (Tokens[i].type == NAME && Tokens[i].value.name.name != NULL)
+        {
+            free(Tokens[i].value.name.name);
+            Tokens[i].value.name.name = NULL;
+        }
+    }
+}

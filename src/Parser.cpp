@@ -25,10 +25,7 @@ TreeNode_t *GetString(NameTable_t *NameTable, Token_t t[], char *ns, int *p)
     TreeNode_t *curr = NULL;
     TreeNode_t *left = GetStatement(NameTable, t, ns, p);
 
-    curr       = _MAKE_NODE;
-    curr->left = left;
-
-    return curr;
+    return NewNode(DIVIDER, {}, left, NULL);
 }
 
 TreeNode_t *GetStatement(NameTable_t *NameTable, Token_t t[], char *ns, int *p)
@@ -68,6 +65,8 @@ TreeNode_t *GetKeyWord (NameTable_t *NameTable, Token_t t[], char *ns, int *p)
 
 TreeNode_t *GetIfOrWhile(NameTable_t *NameTable, Token_t t[], char *ns, int *p)
 {
+    KeyWord_t keyword = t[*p].value.keyword;
+
     (*p)++;
 
     if (t[*p].type != OP || t[*p].value.op != OBR)
@@ -82,11 +81,7 @@ TreeNode_t *GetIfOrWhile(NameTable_t *NameTable, Token_t t[], char *ns, int *p)
 
     TreeNode_t *Statement = GetStatement(NameTable, t, ns, p);
 
-    TreeNode_t *Divider   = _MAKE_NODE;
-
-    Divider->left = _MAKE_NODE_LR(Condition, Statement);
-
-    return Divider;
+    return NewNode(KEYWORD, {.keyword = keyword}, Condition, Statement);
 }
 
 TreeNode_t *GetCall(NameTable_t *NameTable, Token_t t[], char *ns, int *p)
@@ -128,7 +123,7 @@ TreeNode_t *GetAssign(NameTable_t *NameTable, Token_t t[], char *ns, int *p)
         return SyntaxError(t, ns, p, ";");
     (*p)++;
 
-    return _MAKE_NODE_LR(var, expr);
+    return NewNode(OP, {.op = ASSIGN}, var, expr);
 }
 
 TreeNode_t *GetFunc(NameTable_t *NameTable, Token_t t[], char *ns, int *p)
@@ -147,7 +142,10 @@ TreeNode_t *GetFunc(NameTable_t *NameTable, Token_t t[], char *ns, int *p)
 
     TreeNode_t *statement = GetStatement(NameTable, t, ns, p);
 
-    return _MAKE_NODE_LR(arg, statement);
+    name->left  = arg;
+    name->right = statement; 
+
+    return name;
 }
 
 TreeNode_t *GetE(NameTable_t *NameTable, Token_t t[], char *ns, int *p)
@@ -156,9 +154,10 @@ TreeNode_t *GetE(NameTable_t *NameTable, Token_t t[], char *ns, int *p)
 
     while (t[*p].type == OP && (t[*p].value.op == ADD || t[*p].value.op == SUB))
     {
+        Operator_t op = t[*p].value.op;
         (*p)++;
         TreeNode_t *val2 = GetT(NameTable, t, ns, p);
-        TreeNode_t *temp = _MAKE_NODE_LR(val, val2);
+        TreeNode_t *temp = NewNode(OP, {.op = op}, val, val2);
         val = temp;
     }
     return val;
@@ -170,9 +169,10 @@ TreeNode_t *GetT(NameTable_t *NameTable, Token_t t[], char *ns, int *p)
 
     while (t[*p].type == OP && (t[*p].value.op == MUL || t[*p].value.op == DIV))
     {
+        Operator_t op = t[*p].value.op;
         (*p)++;
         TreeNode_t *val2 = GetD(NameTable, t, ns, p);
-        TreeNode_t *temp = _MAKE_NODE_LR(val, val2);
+        TreeNode_t *temp = NewNode(OP, {.op = op}, val, val2);
         val = temp;
     }
     return val;
@@ -185,7 +185,7 @@ TreeNode_t *GetD(NameTable_t *NameTable, Token_t t[], char *ns, int *p)
     {
         (*p)++;
         TreeNode_t *val2 = GetP(NameTable, t, ns, p);
-        TreeNode_t *temp = _MAKE_NODE_LR(val, val2);
+        TreeNode_t *temp = NewNode(OP, {.op = POW}, val, val2);
         val = temp;
     }
     return val;
@@ -202,9 +202,9 @@ TreeNode_t *GetP(NameTable_t *NameTable, Token_t t[], char *ns, int *p)
         (*p)++;
         return val;
     }
-    if (t[*p].type == NAME)
+    else if (t[*p].type == NAME)
         return GetName(NameTable, t, ns, p);
-    if (t[*p].type == NUM)
+    else
         return GetN(NameTable, t, ns, p);
 
     return SyntaxError(t, ns, p, "a number or a variable");
@@ -215,36 +215,48 @@ TreeNode_t *GetN(NameTable_t *NameTable, Token_t t[], char *ns, int *p)
     if (t[*p].type != NUM)
         return SyntaxError(t, ns, p, "a number");
     
-    TreeElem_t val = t[*p].value.num;
+    TreeElem_t num = t[*p].value.num;
     (*p)++;
 
-    return _MAKE_NODE;
+    return NewNode(NUM, {.num = num}, NULL, NULL);
 }
 
 TreeNode_t *GetName(NameTable_t *NameTable, Token_t t[], char *ns, int *p)
 {
+    TreeNode_t *curr = NewNode(NAME, {}, NULL, NULL);
+    int func_index = -1;
+    int var_index  = -1;
+
     if (t[*p + 1].type == OP && t[*p + 1].value.op == OBR)
     {
-        t[*p].value.name.type = FuncName;
-        if (!IsInFuncTable(t[*p].value.name.name, NameTable))
+        if ((func_index = IsInFuncTable(t[*p].value.name.name, NameTable)) == -1)
         {
-            t[*p].value.name.index = NameTable->Funcs->size;
-            NameTable->Funcs->FuncTable[NameTable->Funcs->size].name = t[*p].value.name.name;
-            NameTable->Funcs->size++;
+            NameTable->Funcs->FuncTable[NameTable->Funcs->size].name = strdup(t[*p].value.name.name);
+            curr->value.name.type  = FuncName;
+            curr->value.name.index = NameTable->Funcs->size++;
+        }
+        else 
+        {
+            curr->value.name.type  = FuncName;
+            curr->value.name.index = func_index;
         }
     }
     else 
     {
         t[*p].value.name.type = VarName;
-        if (!IsInVarTable(t[*p].value.name.name, NameTable))
+        if ((var_index = IsInVarTable(t[*p].value.name.name, NameTable)) == -1)
         {
-            t[*p].value.name.index = NameTable->Vars->size;
-            NameTable->Vars->VarTable[NameTable->Funcs->size].name = t[*p].value.name.name;
-            NameTable->Vars->size++;
+            NameTable->Vars->VarTable[NameTable->Vars->size].name = strdup(t[*p].value.name.name);
+            curr->value.name.type  = VarName;
+            curr->value.name.index = NameTable->Vars->size++;
+        }
+        else
+        {
+            curr->value.name.type  = VarName;
+            curr->value.name.index = var_index;
         }
     }
 
-    TreeNode_t *curr = _MAKE_NODE;
     (*p)++;
 
     return curr;
@@ -255,10 +267,10 @@ int IsInVarTable(char *name, NameTable_t *NameTable)
     for (int i = 0; i < NameTable->Vars->size; i++)
     {
         if (NameTable->Vars->VarTable[i].name && strcmp(name, NameTable->Vars->VarTable[i].name) == 0)
-            return 1;
+            return i;
     }
 
-    return 0;
+    return -1;
 }
 
 int IsInFuncTable(char *name, NameTable_t *NameTable)
@@ -266,10 +278,10 @@ int IsInFuncTable(char *name, NameTable_t *NameTable)
     for (int i = 0; i < NameTable->Funcs->size; i++)
     {
         if (NameTable->Funcs->FuncTable[i].name && strcmp(name, NameTable->Funcs->FuncTable[i].name) == 0)
-            return 1;
+            return i;
     }
 
-    return 0;
+    return -1;
 }
 
 TreeNode_t *SyntaxError(Token_t t[], char *ns, int *p, const char *msg)
@@ -287,64 +299,66 @@ TreeNode_t *SyntaxError(Token_t t[], char *ns, int *p, const char *msg)
     return NULL;
 }
 
-//TreeNode_t *GetF(char *s, int *p)
-//{
-//    int mantisse_sign = 1;
-//    double mantisse   = 0;
-//    double exponent   = 1;
-//
-//    if (s[*p] == '+')
-//    {
-//        mantisse_sign = 1;
-//        (*p)++;
-//    }
-//    else if (s[*p] == '-')
-//    {
-//        mantisse_sign = -1;
-//        (*p)++;
-//    }
-//
-//    double integer_part = GetN(s, p);
-//    mantisse = integer_part;
-//    
-//    if (s[*p] == '.')
-//    {
-//        (*p)++;
-//        int fract_digit_count = 0;
-//        double fract_part_power  = 0;
-//        int curr_p = *p;
-//        double fract_part = GetN();
-//
-//        if (*p == curr_p)
-//            return SyntaxError(s, p, "Number");
-//
-//        fract_digit_count = *p - curr_p;
-//
-//        fract_part_power  = pow(10, fract_digit_count);
-//
-//        mantisse = ((integer_part * fract_part_power + fract_part) / fract_part_power);
-//    }
-//
-//    if (s[*p] == 'e' || s[*p] == 'E')
-//    {
-//        (*p)++;
-//        int exponent_sign = 1;
-//
-//        if (s[*p] == '+')
-//        {
-//            exponent_sign = 1;
-//            (*p)++;
-//        }
-//        else if (s[*p] == '-')
-//        {
-//            exponent_sign = -1;
-//            (*p)++;
-//        }
-//
-//        double exponent_power = GetN(s, p);
-//
-//        exponent = pow(10, exponent_sign * exponent_power);
-//    }
-//
-//    return mantisse_sign * mantisse * exponent;
-//}
+/*
+TreeNode_t *GetF(char *s, int *p)
+{
+    int mantisse_sign = 1;
+    double mantisse   = 0;
+    double exponent   = 1;
+
+    if (s[*p] == '+')
+    {
+        mantisse_sign = 1;
+        (*p)++;
+    }
+    else if (s[*p] == '-')
+    {
+        mantisse_sign = -1;
+        (*p)++;
+    }
+
+    double integer_part = GetN(s, p);
+    mantisse = integer_part;
+    
+    if (s[*p] == '.')
+    {
+        (*p)++;
+        int fract_digit_count = 0;
+        double fract_part_power  = 0;
+        int curr_p = *p;
+        double fract_part = GetN();
+
+        if (*p == curr_p)
+            return SyntaxError(s, p, "Number");
+
+        fract_digit_count = *p - curr_p;
+
+        fract_part_power  = pow(10, fract_digit_count);
+
+        mantisse = ((integer_part * fract_part_power + fract_part) / fract_part_power);
+    }
+
+    if (s[*p] == 'e' || s[*p] == 'E')
+    {
+        (*p)++;
+        int exponent_sign = 1;
+
+        if (s[*p] == '+')
+        {
+            exponent_sign = 1;
+            (*p)++;
+        }
+        else if (s[*p] == '-')
+        {
+            exponent_sign = -1;
+            (*p)++;
+        }
+
+        double exponent_power = GetN(s, p);
+
+        exponent = pow(10, exponent_sign * exponent_power);
+    }
+
+    return mantisse_sign * mantisse * exponent;
+}
+*/

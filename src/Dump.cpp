@@ -129,7 +129,7 @@ void DescribeNodes(Tree_t *Tree, TreeNode_t *Curr, FILE *fp)
         case OP:      DotOperatorTable[Curr->value.op](Curr, fp);      break;
         case NUM:     dot_NUM(Curr, fp);                               break;
         case KEYWORD: DotKeyWordTable[Curr->value.keyword](Curr, fp);  break;
-        case NAME:    dot_NAME(Curr, fp);                              break;
+        case NAME:    dot_NAME(Tree->NameTable, Curr, fp);             break;
         case DIVIDER: dot_DIVIDER(Curr, fp);                           break;
         default: ;
     }

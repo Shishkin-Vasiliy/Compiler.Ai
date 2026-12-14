@@ -77,7 +77,7 @@ void dot_ASSIGN   (TreeNode_t *Curr, FILE *fp);
 void dot_IF       (TreeNode_t *Curr, FILE *fp);
 void dot_WHILE    (TreeNode_t *Curr, FILE *fp);
 void dot_FUNC     (TreeNode_t *Curr, FILE *fp);
-void dot_NAME     (TreeNode_t *Curr, FILE *fp);
 void dot_DIVIDER  (TreeNode_t *Curr, FILE *fp);
+void dot_NAME     (NameTable_t *NameTable, TreeNode_t *Curr, FILE *fp);
 
 #endif

@@ -63,14 +63,17 @@ void dot_FUNC(TreeNode_t *Curr, FILE *fp)
     fprintf(fp, "       label=\"  { func }\"];\n");
 }
 
-void dot_NAME(TreeNode_t *Curr, FILE *fp)
-{
-    fprintf(fp, "node_%p [shape=Mrecord; style=filled; fillcolor=\"#DB7093\"; fontcolor=\"#FFFFFF\";\n", Curr);
-    fprintf(fp, "       label=\"  { %s }\"];\n", Curr->value.name.name);
-}
-
 void dot_DIVIDER(TreeNode_t *Curr, FILE *fp)
 {
     fprintf(fp, "node_%p [shape=Mrecord; style=filled; fillcolor=\"#DB7093\"; fontcolor=\"#FFFFFF\";\n", Curr);
     fprintf(fp, "       label=\"  { ; }\"];\n");
+}
+
+void dot_NAME(NameTable_t *NameTable, TreeNode_t *Curr, FILE *fp)
+{
+    fprintf(fp, "node_%p [shape=Mrecord; style=filled; fillcolor=\"#DB7093\"; fontcolor=\"#FFFFFF\";\n", Curr);
+    if (Curr->value.name.type == FuncName)
+        fprintf(fp, "       label=\"  { %s }\"];\n", NameTable->Funcs->FuncTable[Curr->value.name.index].name);
+    else
+        fprintf(fp, "       label=\"  { %s }\"];\n", NameTable->Vars->VarTable[Curr->value.name.index].name);
 }

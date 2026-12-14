@@ -15,5 +15,6 @@ int ReadKeyWord(Token_t Tokens[], int *num_tokens, char *buf);
 int ReadName(Token_t Tokens[], int *num_tokens, char *buf);
 
 void PrintTokens(Token_t Tokens[], int num_tokens);
+void FreeTokens(Token_t Tokens[], int num_tokens);
 
 #endif

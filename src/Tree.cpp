@@ -57,7 +57,7 @@ TreeNode_t *Copy(TreeNode_t *Curr)
     return NewNode(Curr->type, Curr->value, Copy_left, Copy_right);
 }
 
-void PrintPreOrder(TreeNode_t *Node)
+void PrintPreOrder(NameTable_t *NameTable, TreeNode_t *Node)
 {
     if (!Node)
         return;
@@ -95,17 +95,27 @@ void PrintPreOrder(TreeNode_t *Node)
             }
             break;
         }
-        case NAME:          printf("%s", Node->value.name.name); break;
-        case DIVIDER:       printf(";");                         break;
+        case NAME:
+        {
+            if (Node->value.name.type == FuncName)
+                printf("%s", NameTable->Funcs->FuncTable[Node->value.name.index].name);
+            else
+                printf("%s", NameTable->Vars->VarTable[Node->value.name.index].name);
+            break;
+        }
+        case DIVIDER:
+            printf(";");
+            break;
+            
         default: ;
     }
 
     if (Node->left)
-        PrintPreOrder(Node->left);
+        PrintPreOrder(NameTable, Node->left);
     else if (Node->left == NULL && Node->right != NULL)
         printf("()");
     if (Node->right)
-        PrintPreOrder(Node->right);
+        PrintPreOrder(NameTable, Node->right);
     else if (Node->right == NULL && Node->left != NULL)
         printf("()");
 

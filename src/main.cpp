@@ -19,6 +19,8 @@ int main(void)
 
     Tree_t Tree = {};
     NameTable_t NameTable = {};
+    Tree.NameTable = &NameTable;
+    
     NameTable.Vars = (VarsCtx_t *)calloc(1, sizeof(VarsCtx_t));
     NameTable.Funcs = (FuncsCtx_t *)calloc(1, sizeof(FuncsCtx_t));
 
@@ -35,12 +37,32 @@ int main(void)
  
     Tree.root = GetG(&NameTable, Tokens, ns, &p);
 
-    PrintPreOrder(Tree.root);
+    PrintPreOrder(&NameTable, Tree.root);
 
     TreeDump(&Tree, &TreeLogCtx);
 
+    FreeTokens(Tokens, num_tokens);
+
+    for (int i = 0; i < NameTable.Vars->size; i++)
+    {
+        if (NameTable.Vars->VarTable[i].name != NULL)
+        {
+            free(NameTable.Vars->VarTable[i].name);
+            NameTable.Vars->VarTable[i].name = NULL;
+        }
+    }
     free(NameTable.Vars);
+    
+    for (int i = 0; i < NameTable.Funcs->size; i++)
+    {
+        if (NameTable.Funcs->FuncTable[i].name != NULL)
+        {
+            free(NameTable.Funcs->FuncTable[i].name);
+            NameTable.Funcs->FuncTable[i].name = NULL;
+        }
+    }
     free(NameTable.Funcs);
+
     LogDeinit(&TreeLogCtx);
     TreeDtor(&Tree);
 
