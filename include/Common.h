@@ -21,7 +21,6 @@ const int MAX_FUNCS  = 100;
 const int MAX_TOKENS = 1000;
 const int CODE_SIZE  = 1000000;
 const TreeElem_t ERROR_VAL = 0xFFFFFFFF;
-const TreeElem_t TEMP_VAL = 0x00BADA55;
 
 enum Type_t {
     OP,
@@ -54,6 +53,11 @@ enum KeyWord_t {
     KEYWORD_COUNT
 };
 
+enum FuncOrVar_t {
+    FuncName = 1,
+    VarName  = 2
+}
+
 struct NameNode
 {
     char *name;
@@ -69,10 +73,6 @@ union Value_t
     KeyWord_t keyword;
 };
 
-enum FuncOrVar_t {
-    FuncName = 1,
-    VarName  = 2
-}
 
 enum IsOptimized_t {
     TREE_IS_OPTIMIZED,
@@ -96,13 +96,24 @@ struct Func_t {
     char *name;
 };
 
-struct NameTable_t {
+struct Vars {
     Var_t VarTable[MAX_VARS];
+    int size;
+};
+
+struct Funcs {
     Func_t FuncTable[MAX_FUNCS];
+    int size;
+};
+
+struct NameTable_t {
+    Vars *Vars;
+    Funcs *Funcs;
 };
 
 struct Tree_t {
     TreeNode_t *root;
+    NameTable_t *NameTable;
 };
 
 struct Token_t {
