@@ -3,7 +3,8 @@
 
 #include "Common.h"
 
-#define _NUM(data)             NewNode(NUM, data, NULL, NULL)
+/*
+#define _NUM(num)              NewNode(NUM, t[*p].value.num, NULL, NULL)
 #define _NAME                  NewNode(NAME, t[*p].value.name.index, NULL, NULL)
 #define _ADD(left, right)      NewNode(OP, ADD, left, right)
 #define _SUB(left, right)      NewNode(OP, SUB, left, right)
@@ -18,6 +19,10 @@
 #define _WHILE(left, right)    NewNode(KEYWORD, WHILE, left, right)
 #define _FUNC(arg, statement)  NewNode(KEYWORD, FUNC, arg, statement)
 #define _DIVIDER               NewNode(DIVIDER, 0, NULL, NULL)
+*/
+
+#define _MAKE_NODE                 NewNode(t[*p].type, t[*p].value, NULL, NULL)
+#define _MAKE_NODE_LR(left, right) NewNode(t[*p].type, t[*p].value, left, right)
 
 #define _IFISLEFT(val)  if (Curr->left->type == NUM && DblCmp(Curr->left->data, (val)) == 0)
 #define _IFISRIGHT(val) if (Curr->right->type == NUM && DblCmp(Curr->right->data, (val)) == 0)
@@ -62,19 +67,17 @@ do                                      \
     is_tree_changing = TREE_IS_CHANGING;\
 } while(0)
 
+void dot_NUM      (TreeNode_t *Curr, FILE *fp);
 void dot_ADD      (TreeNode_t *Curr, FILE *fp);
 void dot_SUB      (TreeNode_t *Curr, FILE *fp);
 void dot_MUL      (TreeNode_t *Curr, FILE *fp);
 void dot_DIV      (TreeNode_t *Curr, FILE *fp);
 void dot_POW      (TreeNode_t *Curr, FILE *fp);
-void dot_SIN      (TreeNode_t *Curr, FILE *fp);
-void dot_COS      (TreeNode_t *Curr, FILE *fp);
-void dot_LOG      (TreeNode_t *Curr, FILE *fp);
 void dot_ASSIGN   (TreeNode_t *Curr, FILE *fp);
 void dot_IF       (TreeNode_t *Curr, FILE *fp);
 void dot_WHILE    (TreeNode_t *Curr, FILE *fp);
-void dot_OBR      (TreeNode_t *Curr, FILE *fp);
-void dot_CBR      (TreeNode_t *Curr, FILE *fp);
-void dot_DIVIDER    (TreeNode_t *Curr, FILE *fp);
+void dot_FUNC     (TreeNode_t *Curr, FILE *fp);
+void dot_NAME     (TreeNode_t *Curr, FILE *fp);
+void dot_DIVIDER  (TreeNode_t *Curr, FILE *fp);
 
 #endif

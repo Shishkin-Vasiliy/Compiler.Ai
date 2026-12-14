@@ -25,7 +25,7 @@ TreeNode_t *GetString(NameTable_t *NameTable, Token_t t[], char *ns, int *p)
     TreeNode_t *curr = NULL;
     TreeNode_t *left = GetStatement(NameTable, t, ns, p);
 
-    curr       = _DIVIDER;
+    curr       = _MAKE_NODE;
     curr->left = left;
 
     return curr;
@@ -56,9 +56,9 @@ TreeNode_t *GetKeyWord (NameTable_t *NameTable, Token_t t[], char *ns, int *p)
 
     switch(t[*p].value.keyword)
     {
-        case IF:      curr = GetIf       (NameTable, t, ns, p);
-        case WHILE:   curr = GetWhile    (NameTable, t, ns, p);
-        case FUNC:    curr = GetFuncInit (NameTable, t, ns, p);
+        case IF:      
+        case WHILE:   curr = GetIfOrWhile (NameTable, t, ns, p); break;
+        case FUNC:    curr = GetFunc      (NameTable, t, ns, p); break;
         default:
             ;
     }
@@ -66,7 +66,7 @@ TreeNode_t *GetKeyWord (NameTable_t *NameTable, Token_t t[], char *ns, int *p)
     return curr;
 }
 
-TreeNode_t *GetIf(NameTable_t *NameTable, Token_t t[], char *ns, int *p)
+TreeNode_t *GetIfOrWhile(NameTable_t *NameTable, Token_t t[], char *ns, int *p)
 {
     (*p)++;
 
@@ -82,39 +82,16 @@ TreeNode_t *GetIf(NameTable_t *NameTable, Token_t t[], char *ns, int *p)
 
     TreeNode_t *Statement = GetStatement(NameTable, t, ns, p);
 
-    TreeNode_t *Divider   = _DIVIDER;
+    TreeNode_t *Divider   = _MAKE_NODE;
 
-    Divider->left = _IF(Condition, Statement);
-
-    return Divider;
-}
-
-TreeNode_t *GetWhile(NameTable_t *NameTable, Token_t t[], char *ns, int *p)
-{
-    (*p)++;
-
-    if (t[*p].type != OP || t[*p].value.op != OBR)
-        return SyntaxError(t, ns, p, "(");
-    (*p)++;
-
-    TreeNode_t *Condition = GetE(NameTable, t, ns, p);
-
-    if (t[*p].type != OP || t[*p].value.op != CBR)
-        return SyntaxError(t, ns, p, ")");
-    (*p)++;
-
-    TreeNode_t *Statement = GetStatement(NameTable, t, ns, p);
-
-    TreeNode_t *Divider   = _DIVIDER;
-
-    Divider->left = _WHILE(Condition, Statement);
+    Divider->left = _MAKE_NODE_LR(Condition, Statement);
 
     return Divider;
 }
 
 TreeNode_t *GetCall(NameTable_t *NameTable, Token_t t[], char *ns, int *p)
 {
-    TreeNode_t *Name = GetName(NameTable, t, ns, p);
+    TreeNode_t *name = GetName(NameTable, t, ns, p);
 
     if (t[*p].type != OP || t[*p].value.op != OBR)
         return SyntaxError(t, ns, p, "(");
@@ -141,17 +118,17 @@ TreeNode_t *GetAssign(NameTable_t *NameTable, Token_t t[], char *ns, int *p)
 {
     TreeNode_t *var = GetName(NameTable, t, ns, p);
 
-    if (t[*p].type != OP || t[*p].data != ASSIGN)
+    if (t[*p].type != OP || t[*p].value.op != ASSIGN)
         return SyntaxError(t, ns, p, "= after a variable name");
     (*p)++;
 
     TreeNode_t *expr = GetE(NameTable, t, ns, p);
 
-    if (t[*p].type != OP || (Operator_t)t[*p].data != DIVIDER)
+    if (t[*p].type != DIVIDER)
         return SyntaxError(t, ns, p, ";");
     (*p)++;
 
-    return _ASSIGN(var, expr);
+    return _MAKE_NODE_LR(var, expr);
 }
 
 TreeNode_t *GetFunc(NameTable_t *NameTable, Token_t t[], char *ns, int *p)
@@ -170,28 +147,19 @@ TreeNode_t *GetFunc(NameTable_t *NameTable, Token_t t[], char *ns, int *p)
 
     TreeNode_t *statement = GetStatement(NameTable, t, ns, p);
 
-    return _FUNC(arg, statement);
+    return _MAKE_NODE_LR(arg, statement);
 }
 
 TreeNode_t *GetE(NameTable_t *NameTable, Token_t t[], char *ns, int *p)
 {
-    TreeNode_t *val = GetT(Tree, t, ns, p);
+    TreeNode_t *val = GetT(NameTable, t, ns, p);
 
     while (t[*p].type == OP && (t[*p].value.op == ADD || t[*p].value.op == SUB))
     {
-        Operator_t op = t[*p].value.op;
         (*p)++;
         TreeNode_t *val2 = GetT(NameTable, t, ns, p);
-        if(op == ADD)
-        {
-            TreeNode_t *temp = _ADD(val, val2);
-            val = temp;
-        }
-        else 
-        {
-            TreeNode_t *temp = _SUB(val, val2);
-            val = temp;
-        }
+        TreeNode_t *temp = _MAKE_NODE_LR(val, val2);
+        val = temp;
     }
     return val;
 }
@@ -202,19 +170,10 @@ TreeNode_t *GetT(NameTable_t *NameTable, Token_t t[], char *ns, int *p)
 
     while (t[*p].type == OP && (t[*p].value.op == MUL || t[*p].value.op == DIV))
     {
-        Operator_t op = t[*p].value.op;
         (*p)++;
         TreeNode_t *val2 = GetD(NameTable, t, ns, p);
-        if (op == MUL)
-        {
-            TreeNode_t *temp = _MUL(val, val2);
-            val = temp;
-        }
-        else 
-        {
-            TreeNode_t *temp = _DIV(val, val2);
-            val = temp;
-        }
+        TreeNode_t *temp = _MAKE_NODE_LR(val, val2);
+        val = temp;
     }
     return val;
 }
@@ -226,7 +185,7 @@ TreeNode_t *GetD(NameTable_t *NameTable, Token_t t[], char *ns, int *p)
     {
         (*p)++;
         TreeNode_t *val2 = GetP(NameTable, t, ns, p);
-        TreeNode_t *temp = _POW(val, val2);
+        TreeNode_t *temp = _MAKE_NODE_LR(val, val2);
         val = temp;
     }
     return val;
@@ -243,8 +202,8 @@ TreeNode_t *GetP(NameTable_t *NameTable, Token_t t[], char *ns, int *p)
         (*p)++;
         return val;
     }
-    if (t[*p].type == VAR)
-        return GetV(NameTable, t, ns, p);
+    if (t[*p].type == NAME)
+        return GetName(NameTable, t, ns, p);
     if (t[*p].type == NUM)
         return GetN(NameTable, t, ns, p);
 
@@ -259,16 +218,63 @@ TreeNode_t *GetN(NameTable_t *NameTable, Token_t t[], char *ns, int *p)
     TreeElem_t val = t[*p].value.num;
     (*p)++;
 
-    return _NUM(val);
+    return _MAKE_NODE;
 }
 
 TreeNode_t *GetName(NameTable_t *NameTable, Token_t t[], char *ns, int *p)
 {
-    
+    if (t[*p + 1].type == OP && t[*p + 1].value.op == OBR)
+    {
+        t[*p].value.name.type = FuncName;
+        if (!IsInFuncTable(t[*p].value.name.name, NameTable))
+        {
+            t[*p].value.name.index = NameTable->Funcs->size;
+            NameTable->Funcs->FuncTable[NameTable->Funcs->size].name = t[*p].value.name.name;
+            NameTable->Funcs->size++;
+        }
+    }
+    else 
+    {
+        t[*p].value.name.type = VarName;
+        if (!IsInVarTable(t[*p].value.name.name, NameTable))
+        {
+            t[*p].value.name.index = NameTable->Vars->size;
+            NameTable->Vars->VarTable[NameTable->Funcs->size].name = t[*p].value.name.name;
+            NameTable->Vars->size++;
+        }
+    }
+
+    TreeNode_t *curr = _MAKE_NODE;
+    (*p)++;
+
+    return curr;
+}
+
+int IsInVarTable(char *name, NameTable_t *NameTable)
+{
+    for (int i = 0; i < NameTable->Vars->size; i++)
+    {
+        if (NameTable->Vars->VarTable[i].name && strcmp(name, NameTable->Vars->VarTable[i].name) == 0)
+            return 1;
+    }
+
+    return 0;
+}
+
+int IsInFuncTable(char *name, NameTable_t *NameTable)
+{
+    for (int i = 0; i < NameTable->Funcs->size; i++)
+    {
+        if (NameTable->Funcs->FuncTable[i].name && strcmp(name, NameTable->Funcs->FuncTable[i].name) == 0)
+            return 1;
+    }
+
+    return 0;
 }
 
 TreeNode_t *SyntaxError(Token_t t[], char *ns, int *p, const char *msg)
 {
+    /*
     int pos = t[*p].pos;
     printf(RED "Syntax Error:" RESET "\n");
     printf("%s\n", ns);
@@ -276,6 +282,7 @@ TreeNode_t *SyntaxError(Token_t t[], char *ns, int *p, const char *msg)
         printf(" ");
     printf(RED "^" RESET "\n");
     printf("Expected: " BRIGHT_GREEN "%s" RESET "\n", msg);
+    */
 
     return NULL;
 }

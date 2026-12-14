@@ -3,14 +3,14 @@
 #include "Tools.h"
 #include "Tree.h"
 
-TreeNode_t *NewNode(Type_t type, TreeElem_t data, TreeNode_t *left, TreeNode_t *right)
+TreeNode_t *NewNode(Type_t type, Value_t value, TreeNode_t *left, TreeNode_t *right)
 {
     TreeNode_t *Node = (TreeNode_t *)calloc(1, sizeof(TreeNode_t));
     if (Node)
     {
-        Node->type = type;
-        Node->data = data;
-        Node->left = left;
+        Node->type  = type;
+        Node->value = value;
+        Node->left  = left;
         Node->right = right;
     }
     return Node;
@@ -18,12 +18,6 @@ TreeNode_t *NewNode(Type_t type, TreeElem_t data, TreeNode_t *left, TreeNode_t *
 
 TreeErr_t TreeDtor(Tree_t *Tree)
 {
-    for (int i = 0; i < MAX_VARS; i++)
-    {
-        free(Tree->VarList[i].name);
-        Tree->VarList[i].name = NULL;
-    }
-
     return TreeFree(Tree->root);
 }
 
@@ -37,6 +31,11 @@ TreeErr_t TreeFree(TreeNode_t *Curr)
     if (Curr->right)
         TreeFree(Curr->right);
 
+    if (Curr->type == NAME && Curr->value.name.name != NULL)
+    {
+        free(Curr->value.name.name);
+        Curr->value.name.name = NULL;
+    }
     free(Curr);
 
     return TREE_OK;
@@ -45,7 +44,7 @@ TreeErr_t TreeFree(TreeNode_t *Curr)
 TreeNode_t *Copy(TreeNode_t *Curr)
 {
     if (!Curr->left && !Curr->right)
-        return NewNode(Curr->type, Curr->data, NULL, NULL);
+        return NewNode(Curr->type, Curr->value, NULL, NULL);
 
     TreeNode_t *Copy_left  = NULL;
     TreeNode_t *Copy_right = NULL;
@@ -55,21 +54,60 @@ TreeNode_t *Copy(TreeNode_t *Curr)
     if (Curr->right)
         Copy_right = Copy(Curr->right);
 
-    return NewNode(Curr->type, Curr->data, Copy_left, Copy_right);
+    return NewNode(Curr->type, Curr->value, Copy_left, Copy_right);
 }
 
-void PrintTree(TreeNode_t *Curr)
+void PrintPreOrder(TreeNode_t *Node)
 {
-    
-    if (Curr->left)
-        PrintTree(Curr->left);
+    if (!Node)
+        return;
 
-    printf("address = %p\n", Curr);
-    printf("type = %d\n", Curr->type);
-    printf("data = %lg\n", Curr->data);
-    printf("left = %p\n", Curr->left);
-    printf("right = %p\n\n", Curr->right);
+    printf("(");
 
-    if (Curr->right)
-        PrintTree(Curr->right);
+    switch(Node->type)
+    {
+        case OP:
+        {
+            switch(Node->value.op)
+            {
+                case ADD:    printf("+");    break;
+                case SUB:    printf("-");    break;
+                case MUL:    printf("*");    break;
+                case DIV:    printf("/");    break;
+                case POW:    printf("^");    break;
+                case ASSIGN: printf("=");    break;
+                case OBR:    printf("(");    break;
+                case CBR:    printf(")");    break;
+                case FOBR:   printf("{");    break;
+                case FCBR:   printf("}");    break;
+                default: ;
+            }
+            break;
+        }
+        case KEYWORD:
+        {
+            switch(Node->value.keyword)
+            {
+                case IF:    printf("if");    break;
+                case WHILE: printf("while"); break;
+                case FUNC:  printf("func");  break;
+                default:    ;
+            }
+            break;
+        }
+        case NAME:          printf("%s", Node->value.name.name); break;
+        case DIVIDER:       printf(";");                         break;
+        default: ;
+    }
+
+    if (Node->left)
+        PrintPreOrder(Node->left);
+    else if (Node->left == NULL && Node->right != NULL)
+        printf("()");
+    if (Node->right)
+        PrintPreOrder(Node->right);
+    else if (Node->right == NULL && Node->left != NULL)
+        printf("()");
+
+    printf(")");
 }

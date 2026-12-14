@@ -3,6 +3,12 @@
 #include "Tools.h"
 #include "Tree.h"
 
+void dot_NUM(TreeNode_t *Curr, FILE *fp)
+{
+    fprintf(fp, "node_%p [shape=Mrecord; style=filled; fillcolor=\"#DB7093\"; fontcolor=\"#FFFFFF\";\n", Curr);
+    fprintf(fp, "       label=\"  { NUM | %lg }\"];\n", Curr->value.num);
+}
+
 void dot_ADD(TreeNode_t *Curr, FILE *fp) 
 {
     fprintf(fp, "node_%p [shape=Mrecord; style=filled; fillcolor=\"#DB7093\"; fontcolor=\"#FFFFFF\";\n", Curr);
@@ -33,24 +39,6 @@ void dot_POW(TreeNode_t *Curr, FILE *fp)
     fprintf(fp, "       label=\"  { ^ }\"];\n");
 }
 
-void dot_SIN(TreeNode_t *Curr, FILE *fp) 
-{
-    fprintf(fp, "node_%p [shape=Mrecord; style=filled; fillcolor=\"#DB7093\"; fontcolor=\"#FFFFFF\";\n", Curr);
-    fprintf(fp, "       label=\"  { sin }\"];\n");
-}
-
-void dot_COS(TreeNode_t *Curr, FILE *fp) 
-{
-    fprintf(fp, "node_%p [shape=Mrecord; style=filled; fillcolor=\"#DB7093\"; fontcolor=\"#FFFFFF\";\n", Curr);
-    fprintf(fp, "       label=\"  { cos }\"];\n");
-}
-
-void dot_LOG(TreeNode_t *Curr, FILE *fp) 
-{
-    fprintf(fp, "node_%p [shape=Mrecord; style=filled; fillcolor=\"#DB7093\"; fontcolor=\"#FFFFFF\";\n", Curr);
-    fprintf(fp, "       label=\"  { log }\"];\n");
-}
-
 void dot_ASSIGN(TreeNode_t *Curr, FILE *fp)
 {
     fprintf(fp, "node_%p [shape=Mrecord; style=filled; fillcolor=\"#DB7093\"; fontcolor=\"#FFFFFF\";\n", Curr);
@@ -69,18 +57,19 @@ void dot_WHILE(TreeNode_t *Curr, FILE *fp)
     fprintf(fp, "       label=\"  { while }\"];\n");
 }
 
-void dot_OBR      (TreeNode_t *Curr, FILE *fp)
+void dot_FUNC(TreeNode_t *Curr, FILE *fp)
 {
     fprintf(fp, "node_%p [shape=Mrecord; style=filled; fillcolor=\"#DB7093\"; fontcolor=\"#FFFFFF\";\n", Curr);
-    fprintf(fp, "       label=\"  { ( }\"];\n");
+    fprintf(fp, "       label=\"  { func }\"];\n");
 }
 
-void dot_CBR      (TreeNode_t *Curr, FILE *fp)
+void dot_NAME(TreeNode_t *Curr, FILE *fp)
 {
     fprintf(fp, "node_%p [shape=Mrecord; style=filled; fillcolor=\"#DB7093\"; fontcolor=\"#FFFFFF\";\n", Curr);
-    fprintf(fp, "       label=\"  { ) }\"];\n");
+    fprintf(fp, "       label=\"  { %s }\"];\n", Curr->value.name.name);
 }
-void dot_DIVIDER   (TreeNode_t *Curr, FILE *fp)
+
+void dot_DIVIDER(TreeNode_t *Curr, FILE *fp)
 {
     fprintf(fp, "node_%p [shape=Mrecord; style=filled; fillcolor=\"#DB7093\"; fontcolor=\"#FFFFFF\";\n", Curr);
     fprintf(fp, "       label=\"  { ; }\"];\n");

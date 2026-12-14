@@ -18,6 +18,9 @@ int main(void)
     LogInit(&TreeLogCtx);
 
     Tree_t Tree = {};
+    NameTable_t NameTable = {};
+    NameTable.Vars = (VarsCtx_t *)calloc(1, sizeof(VarsCtx_t));
+    NameTable.Funcs = (FuncsCtx_t *)calloc(1, sizeof(FuncsCtx_t));
 
     Token_t Tokens[MAX_TOKENS] = {};
 
@@ -28,12 +31,16 @@ int main(void)
     scanf("%[^$]%n", buf, &offset);
     buf[offset] = '$';
     ////
-    Lexer(buf, ns, Tokens);
+    int num_tokens = Lexer(buf, ns, Tokens);
  
-    //Tree.root = GetG(&Tree, Tokens, ns, &p);
+    Tree.root = GetG(&NameTable, Tokens, ns, &p);
 
-    //TreeDump(&Tree, &TreeLogCtx);
+    PrintPreOrder(Tree.root);
 
+    TreeDump(&Tree, &TreeLogCtx);
+
+    free(NameTable.Vars);
+    free(NameTable.Funcs);
     LogDeinit(&TreeLogCtx);
     TreeDtor(&Tree);
 

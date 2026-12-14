@@ -95,51 +95,47 @@ void ConstructDot(Tree_t *Tree, FILE *fp)
     fprintf(fp, "}\n");
 }
 
+typedef void (*Dot_t)(TreeNode_t *Curr, FILE *fp);
 
-typedef void (*DotOperator_t)(TreeNode_t *Curr, FILE *fp);
-
-static DotOperator_t DotOperatorTable[] = {
+static Dot_t DotOperatorTable[] = {
     dot_ADD,
     dot_SUB,
     dot_MUL,
     dot_DIV,
     dot_POW,
-    dot_SIN,
-    dot_COS,
-    dot_LOG,
-    dot_ASSIGN,
+    dot_ASSIGN
+}; 
+
+static Dot_t DotKeyWordTable[] = {
     dot_IF,
     dot_WHILE,
-    dot_OBR,
-    dot_CBR,
-    dot_DIVIDER
-};  
+    dot_FUNC
+};
 
 void DescribeTree(Tree_t *Tree, TreeNode_t *Curr, FILE *fp)
 {
+    assert(Curr);
+
     DescribeNodes(Tree, Curr, fp);
     DescribeEdges(Tree, Curr, fp);
 }
 
 void DescribeNodes(Tree_t *Tree, TreeNode_t *Curr, FILE *fp)
 {
-    if (Curr->type == OP)
-        DotOperatorTable[(Operator_t)Curr->data](Curr, fp);
+    assert(Curr);
 
-    else if (Curr->type == NUM)
+    switch(Curr->type)
     {
-        fprintf(fp, "node_%p [shape=Mrecord; style=filled; fillcolor=\"#DB7093\"; fontcolor=\"#FFFFFF\";\n", Curr);
-        fprintf(fp, "       label=\"  { NUM | %lg }\"];\n", Curr->data);
-    }
-    else
-    {
-        fprintf(fp, "node_%p [shape=Mrecord; style=filled; fillcolor=\"#DB7093\"; fontcolor=\"#FFFFFF\";\n", Curr);
-        fprintf(fp, "       label=\"  { VAR | %d }\"];\n", Tree->VarList[(int)Curr->data].address);
+        case OP:      DotOperatorTable[Curr->value.op](Curr, fp);      break;
+        case NUM:     dot_NUM(Curr, fp);                               break;
+        case KEYWORD: DotKeyWordTable[Curr->value.keyword](Curr, fp);  break;
+        case NAME:    dot_NAME(Curr, fp);                              break;
+        case DIVIDER: dot_DIVIDER(Curr, fp);                           break;
+        default: ;
     }
 
     if (Curr == Tree->root)
         fprintf(fp, "{ rank=source; node_%p };\n", Tree->root);
-
     if (Curr->left)
         DescribeNodes(Tree, Curr->left, fp);
     if (Curr->right)
@@ -151,7 +147,9 @@ void DescribeNodes(Tree_t *Tree, TreeNode_t *Curr, FILE *fp)
 
 void DescribeEdges(Tree_t *Tree, TreeNode_t *Curr, FILE *fp)
 {
-    if (Curr->type == NUM || Curr->type == VAR)
+    assert(Curr);
+
+    if (!Curr->left && !Curr->right)
         return;
 
     if (Curr->left)

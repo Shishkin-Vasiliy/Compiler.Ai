@@ -5,7 +5,7 @@
 
 TreeErr_t TreeDtor(Tree_t *Tree);
 TreeErr_t TreeFree(TreeNode_t *Curr);
-TreeNode_t *NewNode(Type_t type, TreeElem_t data, TreeNode_t *left, TreeNode_t *right);
+TreeNode_t *NewNode(Type_t type, Value_t value, TreeNode_t *left, TreeNode_t *right);
 TreeNode_t *Copy(TreeNode_t *Curr);
 
 int LogInit(TreeLogCtx_t *TreeLogCtx);
@@ -17,6 +17,6 @@ void DescribeTree(Tree_t *Tree, TreeNode_t *Curr, FILE *fp);
 void DescribeNodes(Tree_t *Tree, TreeNode_t *Curr, FILE *fp);
 void DescribeEdges(Tree_t *Tree, TreeNode_t *Curr, FILE *fp);
 
-void PrintTree(TreeNode_t *Curr);
+void PrintPreOrder(TreeNode_t *Node);
 
 #endif

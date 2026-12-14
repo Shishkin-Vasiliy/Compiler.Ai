@@ -10,6 +10,7 @@
 #include <unistd.h>
 #include <ctype.h>
 #include <math.h>
+#include <assert.h>
 
 typedef double TreeElem_t;
 
@@ -56,9 +57,9 @@ enum KeyWord_t {
 enum FuncOrVar_t {
     FuncName = 1,
     VarName  = 2
-}
+};
 
-struct NameNode
+struct NameNode_t
 {
     char *name;
     FuncOrVar_t type;
@@ -68,11 +69,10 @@ struct NameNode
 union Value_t
 {
     TreeElem_t num;
-    NameNode name;
+    NameNode_t name;
     Operator_t op;
     KeyWord_t keyword;
 };
-
 
 enum IsOptimized_t {
     TREE_IS_OPTIMIZED,
@@ -81,34 +81,32 @@ enum IsOptimized_t {
 
 struct TreeNode_t {
     Type_t type;
-    TreeElem_t data;
+    Value_t value;
     TreeNode_t *left;
     TreeNode_t *right;
 };
 
 struct Var_t {
-    int num;
     char *name;
 };
 
 struct Func_t {
-    int num;
     char *name;
 };
 
-struct Vars {
+struct VarsCtx_t {
     Var_t VarTable[MAX_VARS];
     int size;
 };
 
-struct Funcs {
+struct FuncsCtx_t {
     Func_t FuncTable[MAX_FUNCS];
     int size;
 };
 
 struct NameTable_t {
-    Vars *Vars;
-    Funcs *Funcs;
+    VarsCtx_t *Vars;
+    FuncsCtx_t *Funcs;
 };
 
 struct Tree_t {
