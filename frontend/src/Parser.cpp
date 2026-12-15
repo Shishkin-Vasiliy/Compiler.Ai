@@ -56,14 +56,12 @@ TreeNode_t *GetKeyWord (NameTable_t *NameTable, Token_t t[], char *ns, int *p)
         case IF:      
         case WHILE:
         {
-            (*p)++;
             curr = GetIfOrWhile(NameTable, t, ns, p);
             break;
         } 
             
         case FUNC:
         {
-            (*p)++;
             curr = GetFunc(NameTable, t, ns, p);
             break;
         }
@@ -76,7 +74,9 @@ TreeNode_t *GetKeyWord (NameTable_t *NameTable, Token_t t[], char *ns, int *p)
 
 TreeNode_t *GetIfOrWhile(NameTable_t *NameTable, Token_t t[], char *ns, int *p)
 {
-    KeyWord_t keyword               = t[*p].value.keyword;
+    (*p)++;
+
+    KeyWord_t keyword               = t[*p - 1].value.keyword;
     TreeNode_t *curr                = NULL;
     TreeNode_t *statement_to_return = NULL;
 
@@ -159,6 +159,8 @@ TreeNode_t *GetAssign(NameTable_t *NameTable, Token_t t[], char *ns, int *p)
 
 TreeNode_t *GetFunc(NameTable_t *NameTable, Token_t t[], char *ns, int *p)
 {
+    (*p)++;
+
     TreeNode_t *name = GetName(NameTable, t, ns, p);
     
     if (t[*p].type != OP || t[*p].value.op != OBR)

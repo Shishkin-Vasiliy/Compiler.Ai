@@ -2,6 +2,7 @@
 #include "Tree.h"
 #include "Tools.h"
 #include "BuildAst.h"
+#include "Backend.h"
 
 int main()
 {
@@ -30,6 +31,11 @@ int main()
     GetVarTable(&NameTable, &temp_var);
 
     Tree.root = AstCtor(&Tree, &temp_tree);
+
+
+    TranslateToAsm(&Tree);
+
+
     TreeDump(&Tree, &TreeLogCtx);
     
     free(tree_buf);
