@@ -27,6 +27,8 @@ int Lexer(char *s, char *ns, Token_t Tokens[])
             ReadOperator(Tokens, &num_tokens, ns, &p);
         else 
             ReadWord(Tokens, &num_tokens, ns, &p);
+
+        SkipSpaces(s, &p);
     }
 
     Tokens[num_tokens].type = TERMINAL;

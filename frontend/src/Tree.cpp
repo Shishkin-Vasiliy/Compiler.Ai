@@ -1,5 +1,5 @@
 #include "Common.h"
-#include "DSL.h"
+#include "Dump.h"
 #include "Tools.h"
 #include "Tree.h"
 
@@ -103,6 +103,14 @@ void PrintPreOrder(NameTable_t *NameTable, TreeNode_t *Node)
                 printf("%s", NameTable->Vars->VarTable[Node->value.name.index].name);
             break;
         }
+        case NUM:
+            printf("%lg", Node->value.num);
+            break;
+
+        case COMA:
+            printf(",");
+            break;
+
         case DIVIDER:
             printf(";");
             break;

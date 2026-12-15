@@ -5,7 +5,7 @@
 #include "colors.h"
 #include "Common.h"
 #include "Tree.h"
-#include "DSL.h"
+#include "Dump.h"
 #include "Tools.h"
 #include "Parser.h"
 #include "Lexer.h"
@@ -37,9 +37,19 @@ int main(void)
  
     Tree.root = GetG(&NameTable, Tokens, ns, &p);
 
-    PrintPreOrder(&NameTable, Tree.root);
-
     TreeDump(&Tree, &TreeLogCtx);
+
+    FILE *ast_fp   = fopen("ast.txt", "w");
+    FILE *funcs_fp = fopen("funcs.txt", "w");
+    FILE *vars_fp  = fopen("vars.txt", "w");
+
+    WriteAstToFile(&NameTable, Tree.root, ast_fp);
+    WriteFuncsToFile(&NameTable, funcs_fp);
+    WriteVarsToFile(&NameTable, vars_fp);
+
+    fclose(ast_fp);
+    fclose(funcs_fp);
+    fclose(vars_fp);
 
     FreeTokens(Tokens, num_tokens);
 

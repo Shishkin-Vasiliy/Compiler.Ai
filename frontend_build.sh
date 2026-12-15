@@ -1,5 +1,5 @@
-g++ src/*.cpp \
--Iinclude     \
+g++ frontend/src/*.cpp \
+-Ifrontend/include     \
     -ggdb3 -std=c++17 -Wall -Wextra -Weffc++ -Waggressive-loop-optimizations \
     -Wc++14-compat -Wmissing-declarations -Wcast-align -Wcast-qual -Wchar-subscripts \
     -Wconditionally-supported -Wconversion -Wctor-dtor-privacy -Wempty-body -Wfloat-equal \

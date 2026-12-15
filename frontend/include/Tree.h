@@ -18,5 +18,6 @@ void DescribeNodes(Tree_t *Tree, TreeNode_t *Curr, FILE *fp);
 void DescribeEdges(Tree_t *Tree, TreeNode_t *Curr, FILE *fp);
 
 void PrintPreOrder(NameTable_t *NameTable, TreeNode_t *Node);
+void WriteAstToFile(NameTable_t *NameTable, TreeNode_t *Node, FILE *fp);
 
 #endif
