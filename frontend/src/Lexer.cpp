@@ -1,4 +1,5 @@
 #include "Lexer.h"
+#include "Tools.h"
 
 static const KeyWordCtx_t KeyWordTable[] = {
     {"if",    IF},
@@ -74,13 +75,6 @@ void ReadComa(Token_t Tokens[], int *num_tokens, char *ns, int *p)
     (*p)++;
 }
 
-int IsMathOp(char ch)
-{
-    if (strchr("+-*/^=(){}", ch) != NULL)
-        return 1;
-    return 0;
-}
-
 void ReadOperator(Token_t Tokens[], int *num_tokens, char *ns, int *p)
 {
     char symbol = ns[*p];
@@ -149,7 +143,7 @@ void ReadWord(Token_t Tokens[], int *num_tokens, char *ns, int *p)
         i++;
         (*p)++;
     }
-    buf[i] = '\0';
+    buf[i] = '\0';  ////////////////////
 
     is_keyword = ReadKeyWord(Tokens, num_tokens, buf);
 

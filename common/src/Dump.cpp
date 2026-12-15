@@ -255,9 +255,9 @@ void WriteFuncsToFile(NameTable_t *NameTable, FILE *fp)
     }
 
     if (NameTable->Funcs->FuncTable[i].name != NULL)
-            fprintf(fp, "%s", NameTable->Funcs->FuncTable[i].name);
-        else 
-            fprintf(fp, "(nil)");
+        fprintf(fp, "%s", NameTable->Funcs->FuncTable[i].name);
+    else if (NameTable->Funcs->size != 0)
+        fprintf(fp, "(nil)");
 }
 
 void WriteVarsToFile(NameTable_t *NameTable, FILE *fp)
@@ -267,7 +267,7 @@ void WriteVarsToFile(NameTable_t *NameTable, FILE *fp)
     {
         if (NameTable->Vars->VarTable[i].name != NULL)
             fprintf(fp, "%s ", NameTable->Vars->VarTable[i].name);
-        else 
+        else if (NameTable->Vars->size != 0) 
             fprintf(fp, "(nil) ");
     }
 

@@ -9,5 +9,7 @@ int ClearBuf(void);
 void SlowPrintf(const char *fmt, ...);
 int DblCmp(TreeElem_t a, TreeElem_t b);
 int HashString(char *s);
+int IsMathOp(char ch);
+void PrintNode(TreeNode_t *Curr);
 
 #endif
