@@ -117,11 +117,17 @@ TreeNode_t *GetCall(NameTable_t *NameTable, Token_t t[], char *ns, int *p)
         return SyntaxError(t, ns, p, "(");
     (*p)++;
 
-    TreeNode_t *arg = GetE(NameTable, t, ns, p);
+    TreeNode_t *param         = GetParamCall(NameTable, t, ns, p);
+    TreeNode_t *left_to_name  = param;
 
-    if (t[*p].type != OP || t[*p].value.op != CBR)
-        return SyntaxError(t, ns, p, ")");
-    (*p)++;
+    while (t[*p].type != OP || t[*p].value.op != CBR)
+    {
+        (*p)++;      // skip ','
+        TreeNode_t *to_connect = GetParamCall(NameTable, t, ns, p);
+        param->right           = to_connect;
+        param                  = param->right;
+    }
+    (*p)++;         // skip ')'
 
     if (t[*p].type != DIVIDER)
         return SyntaxError(t, ns, p, ";");
@@ -129,7 +135,7 @@ TreeNode_t *GetCall(NameTable_t *NameTable, Token_t t[], char *ns, int *p)
 
     TreeNode_t *curr = name;
 
-    curr->left = arg;
+    curr->left = left_to_name;
 
     return curr;
 }
@@ -159,13 +165,13 @@ TreeNode_t *GetFunc(NameTable_t *NameTable, Token_t t[], char *ns, int *p)
         return SyntaxError(t, ns, p, "(");
     (*p)++;
 
-    TreeNode_t *param         = GetParam(NameTable, t, ns, p);
+    TreeNode_t *param         = GetParamInit(NameTable, t, ns, p);
     TreeNode_t *left_to_name  = param;
 
     while (t[*p].type != OP || t[*p].value.op != CBR)
     {
         (*p)++;      // skip ','
-        TreeNode_t *to_connect = GetParam(NameTable, t, ns, p);
+        TreeNode_t *to_connect = GetParamInit(NameTable, t, ns, p);
         param->right           = to_connect;
         param                  = param->right;
     }
@@ -192,9 +198,15 @@ TreeNode_t *GetFunc(NameTable_t *NameTable, Token_t t[], char *ns, int *p)
     return name;
 }
 
-TreeNode_t *GetParam(NameTable_t *NameTable, Token_t t[], char *ns, int *p)
+TreeNode_t *GetParamInit(NameTable_t *NameTable, Token_t t[], char *ns, int *p)
 {
     TreeNode_t *left = GetName(NameTable, t, ns, p);
+    return NewNode(COMA, {}, left, NULL);
+}
+
+TreeNode_t *GetParamCall(NameTable_t *NameTable, Token_t t[], char *ns, int *p)
+{
+    TreeNode_t *left = GetE(NameTable, t, ns, p);
     return NewNode(COMA, {}, left, NULL);
 }
 

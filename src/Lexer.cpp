@@ -324,7 +324,7 @@ void PrintTokens(Token_t Tokens[], int num_tokens)
             case COMA:
             {
                 printf("COMA\n");
-                printf(";\n\n");
+                printf(",\n\n");
                 break;
             }
             case TERMINAL:
