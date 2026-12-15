@@ -29,6 +29,7 @@ enum Type_t {
     KEYWORD,
     NAME,
     DIVIDER,
+    COMA,
     TERMINAL,
     UNKNOWN_TYPE
 };

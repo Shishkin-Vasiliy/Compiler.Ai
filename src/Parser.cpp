@@ -54,8 +54,19 @@ TreeNode_t *GetKeyWord (NameTable_t *NameTable, Token_t t[], char *ns, int *p)
     switch(t[*p].value.keyword)
     {
         case IF:      
-        case WHILE:   curr = GetIfOrWhile (NameTable, t, ns, p); break;
-        case FUNC:    curr = GetFunc      (NameTable, t, ns, p); break;
+        case WHILE:
+        {
+            (*p)++;
+            curr = GetIfOrWhile(NameTable, t, ns, p);
+            break;
+        } 
+            
+        case FUNC:
+        {
+            (*p)++;
+            curr = GetFunc(NameTable, t, ns, p);
+            break;
+        }
         default:
             ;
     }
@@ -68,8 +79,6 @@ TreeNode_t *GetIfOrWhile(NameTable_t *NameTable, Token_t t[], char *ns, int *p)
     KeyWord_t keyword               = t[*p].value.keyword;
     TreeNode_t *curr                = NULL;
     TreeNode_t *statement_to_return = NULL;
-
-    (*p)++;
 
     if (t[*p].type != OP || t[*p].value.op != OBR)
         return SyntaxError(t, ns, p, "(");
@@ -144,26 +153,49 @@ TreeNode_t *GetAssign(NameTable_t *NameTable, Token_t t[], char *ns, int *p)
 
 TreeNode_t *GetFunc(NameTable_t *NameTable, Token_t t[], char *ns, int *p)
 {
-    (*p)++;
-
     TreeNode_t *name = GetName(NameTable, t, ns, p);
     
     if (t[*p].type != OP || t[*p].value.op != OBR)
         return SyntaxError(t, ns, p, "(");
     (*p)++;
 
-    TreeNode_t *arg = GetName(NameTable, t, ns, p);
+    TreeNode_t *param         = GetParam(NameTable, t, ns, p);
+    TreeNode_t *left_to_name  = param;
 
-    if (t[*p].type != OP || t[*p].value.op != CBR)
-        return SyntaxError(t, ns, p, "(");
+    while (t[*p].type != OP || t[*p].value.op != CBR)
+    {
+        (*p)++;      // skip ','
+        TreeNode_t *to_connect = GetParam(NameTable, t, ns, p);
+        param->right           = to_connect;
+        param                  = param->right;
+    }
+    (*p)++;         // skip ')'
+
+    if (t[*p].type != OP || t[*p].value.op != FOBR)
+        return SyntaxError(t, ns, p, "{");
     (*p)++;
 
-    TreeNode_t *statement = GetStatement(NameTable, t, ns, p);
+    TreeNode_t *curr            = GetString(NameTable, t, ns, p);
+    TreeNode_t *right_to_name   = curr;
 
-    name->left  = arg;
-    name->right = statement; 
+    while (t[*p].type != OP || t[*p].value.op != FCBR)
+    {
+        TreeNode_t *to_connect = GetString(NameTable, t, ns, p);
+        curr->right            = to_connect;
+        curr                   = curr->right; 
+    }
+    (*p)++;
+
+    name->left  = left_to_name;
+    name->right = right_to_name; 
 
     return name;
+}
+
+TreeNode_t *GetParam(NameTable_t *NameTable, Token_t t[], char *ns, int *p)
+{
+    TreeNode_t *left = GetName(NameTable, t, ns, p);
+    return NewNode(COMA, {}, left, NULL);
 }
 
 TreeNode_t *GetE(NameTable_t *NameTable, Token_t t[], char *ns, int *p)

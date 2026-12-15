@@ -11,6 +11,7 @@ TreeNode_t *GetIfOrWhile(NameTable_t *NameTable, Token_t t[], char *ns, int *p);
 TreeNode_t *GetCall(NameTable_t *NameTable, Token_t t[], char *ns, int *p);
 TreeNode_t *GetAssign(NameTable_t *NameTable, Token_t t[], char *ns, int *p);
 TreeNode_t *GetFunc(NameTable_t *NameTable, Token_t t[], char *ns, int *p);
+TreeNode_t *GetParam(NameTable_t *NameTable, Token_t t[], char *ns, int *p);
 TreeNode_t *GetE(NameTable_t *NameTable, Token_t t[], char *ns, int *p);
 TreeNode_t *GetT(NameTable_t *NameTable, Token_t t[], char *ns, int *p);
 TreeNode_t *GetD(NameTable_t *NameTable, Token_t t[], char *ns, int *p);

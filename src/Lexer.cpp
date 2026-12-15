@@ -21,6 +21,8 @@ int Lexer(char *s, char *ns, Token_t Tokens[])
             ReadNum(Tokens, &num_tokens, ns, &p);
         else if (ns[p] == ';')
             ReadDivider(Tokens, &num_tokens, ns, &p);
+        else if (ns[p] == ',')
+            ReadComa(Tokens, &num_tokens, ns, &p);
         else if (IsMathOp(s[p]))
             ReadOperator(Tokens, &num_tokens, ns, &p);
         else 
@@ -57,6 +59,14 @@ TreeElem_t ReadNum(Token_t Tokens[], int *num_tokens, char *s, int *p)
 void ReadDivider(Token_t Tokens[], int *num_tokens, char *s, int *p)
 {
     Tokens[*num_tokens].type = DIVIDER;
+
+    (*num_tokens)++;
+    (*p)++;
+}
+
+void ReadComa(Token_t Tokens[], int *num_tokens, char *ns, int *p)
+{
+    Tokens[*num_tokens].type = COMA;
 
     (*num_tokens)++;
     (*p)++;
@@ -131,7 +141,7 @@ void ReadWord(Token_t Tokens[], int *num_tokens, char *ns, int *p)
     int i = 0;
     int is_keyword = 0;
 
-    while (strchr("+-*/^=(){};$", ns[*p]) == NULL && !isspace(ns[*p]))
+    while (strchr("+-*/^=(){};,$", ns[*p]) == NULL && !isspace(ns[*p]))
     {
         buf[i] = ns[*p];
         i++;
@@ -308,6 +318,12 @@ void PrintTokens(Token_t Tokens[], int num_tokens)
             case DIVIDER:
             {
                 printf("DIVIDER\n");
+                printf(";\n\n");
+                break;
+            }
+            case COMA:
+            {
+                printf("COMA\n");
                 printf(";\n\n");
                 break;
             }

@@ -131,6 +131,7 @@ void DescribeNodes(Tree_t *Tree, TreeNode_t *Curr, FILE *fp)
         case KEYWORD: DotKeyWordTable[Curr->value.keyword](Curr, fp);  break;
         case NAME:    dot_NAME(Tree->NameTable, Curr, fp);             break;
         case DIVIDER: dot_DIVIDER(Curr, fp);                           break;
+        case COMA:    dot_COMA(Curr, fp);                              break;
         default: ;
     }
 
