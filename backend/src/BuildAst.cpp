@@ -3,6 +3,21 @@
 #include "Tools.h"
 #include "BuildAst.h"
 
+static const KeyWordCtx_t KeyWordTable[] = {
+    {"if",    IF},
+    {"while", WHILE},
+    {"func",  FUNC}
+};
+
+TreeNode_t *AstCtor(Tree_t *Tree, char **buf)
+{
+    Tree->root = BuildAst(Tree, Tree->root, buf);
+
+    SetVarFuncTypes(Tree->NameTable, Tree->root);
+
+    return Tree->root;
+}
+
 TreeNode_t *BuildAst(Tree_t *Tree, TreeNode_t *Curr, char **buf)
 {
     assert(Tree);
@@ -11,20 +26,21 @@ TreeNode_t *BuildAst(Tree_t *Tree, TreeNode_t *Curr, char **buf)
     size_t len = 0;
     int num_elems = 0;
 
-    if (**buf == '(')
+    if (**buf == '(' && *(*buf + 1) != ')')
     {
         Curr = NewNode(UNKNOWN_TYPE, {}, NULL, NULL);
         if (!Tree->root)
             Tree->root = Curr;
         (*buf)++; 
     }
+    else if (**buf == '(' && *(*buf + 1) == ')')
+        (*buf)++;
 
     num_elems = sscanf(*buf, "%[^()]", data);
     if (num_elems == 1)
     {
         len = strlen(data);
         (*buf) += len;
-        // функция записи данных из строки в узел
         if (isdigit(data[0]))
             MakeNumNode(Curr, data);
         else if (data[0] == ';')
@@ -33,7 +49,9 @@ TreeNode_t *BuildAst(Tree_t *Tree, TreeNode_t *Curr, char **buf)
             MakeComaNode(Curr, data);
         else if (IsMathOp(data[0]))
             MakeOpNode(Curr, data);
-        else 
+        else if (FindKeyWordInTable(data) != -1)
+            MakeKeyWordNode(Curr, data);
+        else
             MakeNameNode(Curr, data);
     }
     else
@@ -59,7 +77,6 @@ TreeNode_t *BuildAst(Tree_t *Tree, TreeNode_t *Curr, char **buf)
         (*buf)++;
         return Curr;
     }
-    //PrintNode(Curr);
 
     return Curr;
 }
@@ -129,7 +146,6 @@ void GetFuncTable(NameTable_t *NameTable, char **func_buf)
     {
         int offset = 0;
         sscanf(*func_buf, "%s%n", buf, &offset);
-        printf("<%s>\n", buf);
         (*func_buf) += offset;
 
         NameTable->Funcs->FuncTable[i].name = strdup(buf);
@@ -146,9 +162,56 @@ void GetVarTable(NameTable_t *NameTable, char **var_buf)
         int offset = 0;
         sscanf(*var_buf, "%s%n", buf, &offset);
         (*var_buf) += offset;
-        printf("<%s>\n", buf);
 
         NameTable->Vars->VarTable[i].name = strdup(buf);
         NameTable->Vars->size++;
     }
+}
+
+void SetVarFuncTypes(NameTable_t *NameTable, TreeNode_t *Curr)
+{  
+    if (Curr->type == NAME)
+    {
+        if (Curr->left && Curr->left->type == COMA)
+        {
+            Curr->value.name.type  = FuncName;
+            Curr->value.name.index = FindFuncInTable(Curr->value.name.name, NameTable);
+        }
+        else    
+        {
+            Curr->value.name.type  = VarName;
+            Curr->value.name.index = FindVarInTable(Curr->value.name.name, NameTable);
+        }
+    }
+
+    if (Curr->left)
+        SetVarFuncTypes(NameTable, Curr->left);
+    if (Curr->right)
+        SetVarFuncTypes(NameTable, Curr->right);
+
+    if (!Curr->left && !Curr->right)
+        return;
+}
+
+void MakeKeyWordNode(TreeNode_t *Curr, char *data)
+{
+    assert(Curr);
+
+    Curr->type          = KEYWORD;
+    Curr->value.keyword = (KeyWord_t)FindKeyWordInTable(data);
+}
+
+int FindKeyWordInTable(char *data)
+{
+    int index = -1;
+
+    for (int i = 0; i < KEYWORD_COUNT; i++)
+    {
+        if (strcmp(data, KeyWordTable[i].name) == 0)
+        {
+            index = i;
+            break;
+        }
+    }
+    return index;
 }

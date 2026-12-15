@@ -20,9 +20,6 @@ TreeNode_t *GetP(NameTable_t *NameTable, Token_t t[], char *ns, int *p);
 TreeNode_t *GetN(NameTable_t *NameTable, Token_t t[], char *ns, int *p);
 TreeNode_t *GetName(NameTable_t *NameTable, Token_t t[], char *ns, int *p);
 
-int IsInVarTable(char *name, NameTable_t *NameTable);
-int IsInFuncTable(char *name, NameTable_t *NameTable);
-
 TreeNode_t *SyntaxError(Token_t t[MAX_TOKENS], char *ns, int *p, const char *msg);
 
 #endif

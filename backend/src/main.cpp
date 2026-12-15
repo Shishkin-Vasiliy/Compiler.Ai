@@ -22,9 +22,6 @@ int main()
     ReadFromFile(&func_buf, "funcs.txt");
     ReadFromFile(&var_buf, "vars.txt");
 
-    printf("<%s>\n", func_buf);
-    printf("<%s>\n", var_buf);
-
     char *temp_tree = tree_buf;
     char *temp_func = func_buf;
     char *temp_var  = var_buf;
@@ -32,8 +29,8 @@ int main()
     GetFuncTable(&NameTable, &temp_func);
     GetVarTable(&NameTable, &temp_var);
 
-    //Tree.root = BuildAst(&Tree, Tree.root, &temp);
-    //TreeDump(&Tree, &TreeLogCtx);
+    Tree.root = AstCtor(&Tree, &temp_tree);
+    TreeDump(&Tree, &TreeLogCtx);
     
     free(tree_buf);
     free(func_buf);
@@ -48,7 +45,7 @@ int main()
         }
     }
     free(NameTable.Funcs);
-    
+
     for (int i = 0; i < NameTable.Vars->size; i++)
     {
         if (NameTable.Vars->VarTable[i].name != NULL)
@@ -59,7 +56,6 @@ int main()
     }
     free(NameTable.Vars);
     
-
     tree_buf = NULL;
     func_buf = NULL;
     var_buf  = NULL;

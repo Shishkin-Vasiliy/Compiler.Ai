@@ -291,7 +291,7 @@ TreeNode_t *GetName(NameTable_t *NameTable, Token_t t[], char *ns, int *p)
 
     if (t[*p + 1].type == OP && t[*p + 1].value.op == OBR)
     {
-        if ((func_index = IsInFuncTable(t[*p].value.name.name, NameTable)) == -1)
+        if ((func_index = FindFuncInTable(t[*p].value.name.name, NameTable)) == -1)
         {
             NameTable->Funcs->FuncTable[NameTable->Funcs->size].name = strdup(t[*p].value.name.name);
             curr->value.name.type  = FuncName;
@@ -306,7 +306,7 @@ TreeNode_t *GetName(NameTable_t *NameTable, Token_t t[], char *ns, int *p)
     else 
     {
         t[*p].value.name.type = VarName;
-        if ((var_index = IsInVarTable(t[*p].value.name.name, NameTable)) == -1)
+        if ((var_index = FindVarInTable(t[*p].value.name.name, NameTable)) == -1)
         {
             NameTable->Vars->VarTable[NameTable->Vars->size].name = strdup(t[*p].value.name.name);
             curr->value.name.type  = VarName;
@@ -322,28 +322,6 @@ TreeNode_t *GetName(NameTable_t *NameTable, Token_t t[], char *ns, int *p)
     (*p)++;
 
     return curr;
-}
-
-int IsInVarTable(char *name, NameTable_t *NameTable)
-{
-    for (int i = 0; i < NameTable->Vars->size; i++)
-    {
-        if (NameTable->Vars->VarTable[i].name && strcmp(name, NameTable->Vars->VarTable[i].name) == 0)
-            return i;
-    }
-
-    return -1;
-}
-
-int IsInFuncTable(char *name, NameTable_t *NameTable)
-{
-    for (int i = 0; i < NameTable->Funcs->size; i++)
-    {
-        if (NameTable->Funcs->FuncTable[i].name && strcmp(name, NameTable->Funcs->FuncTable[i].name) == 0)
-            return i;
-    }
-
-    return -1;
 }
 
 TreeNode_t *SyntaxError(Token_t t[], char *ns, int *p, const char *msg)

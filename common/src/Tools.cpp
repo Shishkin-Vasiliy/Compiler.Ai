@@ -133,3 +133,25 @@ void PrintNode(TreeNode_t *Curr)
     printf("left  = %p\n", Curr->left);
     printf("right = %p\n\n", Curr->right);
 }
+
+int FindVarInTable(char *name, NameTable_t *NameTable)
+{
+    for (int i = 0; i < NameTable->Vars->size; i++)
+    {
+        if (NameTable->Vars->VarTable[i].name && strcmp(name, NameTable->Vars->VarTable[i].name) == 0)
+            return i;
+    }
+
+    return -1;
+}
+
+int FindFuncInTable(char *name, NameTable_t *NameTable)
+{
+    for (int i = 0; i < NameTable->Funcs->size; i++)
+    {
+        if (NameTable->Funcs->FuncTable[i].name && strcmp(name, NameTable->Funcs->FuncTable[i].name) == 0)
+            return i;
+    }
+
+    return -1;
+}
