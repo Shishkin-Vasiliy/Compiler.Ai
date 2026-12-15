@@ -65,7 +65,9 @@ TreeNode_t *GetKeyWord (NameTable_t *NameTable, Token_t t[], char *ns, int *p)
 
 TreeNode_t *GetIfOrWhile(NameTable_t *NameTable, Token_t t[], char *ns, int *p)
 {
-    KeyWord_t keyword = t[*p].value.keyword;
+    KeyWord_t keyword               = t[*p].value.keyword;
+    TreeNode_t *curr                = NULL;
+    TreeNode_t *statement_to_return = NULL;
 
     (*p)++;
 
@@ -79,9 +81,23 @@ TreeNode_t *GetIfOrWhile(NameTable_t *NameTable, Token_t t[], char *ns, int *p)
         return SyntaxError(t, ns, p, ")");
     (*p)++;
 
-    TreeNode_t *Statement = GetStatement(NameTable, t, ns, p);
+    if (t[*p].type == OP && t[*p].value.op == FOBR)
+    {
+        (*p)++;
+        curr                = GetString(NameTable, t, ns, p);
+        statement_to_return = curr;
+        while (t[*p].type != OP || t[*p].value.op != FCBR)
+        {
+            TreeNode_t *to_connect = GetString(NameTable, t, ns, p);
+            curr->right            = to_connect;
+            curr                   = curr->right; 
+        }
+        (*p)++;
+    }
+    else
+        statement_to_return = GetString(NameTable, t, ns, p);
 
-    return NewNode(KEYWORD, {.keyword = keyword}, Condition, Statement);
+    return NewNode(KEYWORD, {.keyword = keyword}, Condition, statement_to_return);
 }
 
 TreeNode_t *GetCall(NameTable_t *NameTable, Token_t t[], char *ns, int *p)
@@ -128,6 +144,8 @@ TreeNode_t *GetAssign(NameTable_t *NameTable, Token_t t[], char *ns, int *p)
 
 TreeNode_t *GetFunc(NameTable_t *NameTable, Token_t t[], char *ns, int *p)
 {
+    (*p)++;
+
     TreeNode_t *name = GetName(NameTable, t, ns, p);
     
     if (t[*p].type != OP || t[*p].value.op != OBR)

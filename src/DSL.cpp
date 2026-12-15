@@ -6,7 +6,7 @@
 void dot_NUM(TreeNode_t *Curr, FILE *fp)
 {
     fprintf(fp, "node_%p [shape=Mrecord; style=filled; fillcolor=\"#DB7093\"; fontcolor=\"#FFFFFF\";\n", Curr);
-    fprintf(fp, "       label=\"  { NUM | %lg }\"];\n", Curr->value.num);
+    fprintf(fp, "       label=\"  { %lg }\"];\n", Curr->value.num);
 }
 
 void dot_ADD(TreeNode_t *Curr, FILE *fp) 
