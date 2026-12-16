@@ -18,6 +18,9 @@ void Translate(Tree_t *Tree, TreeNode_t *Curr, FILE *fp)
     static int if_count    = 0;
     static int while_count = 0;
 
+    if (!Curr)
+        return;
+
     switch(Curr->type)
     {
         case OP:
@@ -99,6 +102,7 @@ void Translate(Tree_t *Tree, TreeNode_t *Curr, FILE *fp)
                     if_count++;
                     return;
                 }
+                /*
                 case WHILE:
                 {
                     Translate(Tree, Curr->left, fp);
@@ -109,6 +113,18 @@ void Translate(Tree_t *Tree, TreeNode_t *Curr, FILE *fp)
                     while_count++;
                     return;
                 }
+                */
+                case RETURN:
+                {
+                    //printf("Curr->type  = %d\n", Curr->type);
+                    //printf("Curr->value = %d\n", Curr->value.keyword);
+                    //printf("Curr->left  = %p\n", Curr->left);
+                    //printf("Curr->right = %p\n\n", Curr->right);
+                    assert(Curr->left);
+                    Translate(Tree, Curr->left, fp);
+                    fprintf(fp, "POP RAX\n");
+                    return;
+                }
                 default: ;
             }
         }
@@ -117,7 +133,8 @@ void Translate(Tree_t *Tree, TreeNode_t *Curr, FILE *fp)
         {
             if (Curr->value.name.type == VarName)
             {
-                int RegNum = FindVarInTable(Curr->left->value.name.name, Tree->NameTable);
+                assert(Tree->NameTable);
+                int RegNum = FindVarInTable(Curr->value.name.name, Tree->NameTable);
                 switch(RegNum)
                 {
                     case 0: fprintf(fp, "PUSH RAX\n"); break;

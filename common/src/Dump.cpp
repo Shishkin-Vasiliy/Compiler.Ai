@@ -109,7 +109,8 @@ static Dot_t DotOperatorTable[] = {
 static Dot_t DotKeyWordTable[] = {
     dot_IF,
     dot_WHILE,
-    dot_FUNC
+    dot_FUNC,
+    dot_RETURN
 };
 
 void DescribeTree(Tree_t *Tree, TreeNode_t *Curr, FILE *fp)
@@ -201,10 +202,11 @@ void WriteAstToFile(NameTable_t *NameTable, TreeNode_t *Node, FILE *fp)
         {
             switch(Node->value.keyword)
             {
-                case IF:    fprintf(fp, "if");    break;
-                case WHILE: fprintf(fp, "while"); break;
-                case FUNC:  fprintf(fp, "func");  break;
-                default:    ;
+                case IF:     fprintf(fp, "if");     break;
+                case WHILE:  fprintf(fp, "while");  break;
+                case FUNC:   fprintf(fp, "func");   break;
+                case RETURN: fprintf(fp, "return"); break;
+                default: ;
             }
             break;
         }
@@ -335,6 +337,12 @@ void dot_FUNC(TreeNode_t *Curr, FILE *fp)
 {
     fprintf(fp, "node_%p [shape=Mrecord; style=filled; fillcolor=\"#DB7093\"; fontcolor=\"#FFFFFF\";\n", Curr);
     fprintf(fp, "       label=\"  { func }\"];\n");
+}
+
+void dot_RETURN   (TreeNode_t *Curr, FILE *fp)
+{
+    fprintf(fp, "node_%p [shape=Mrecord; style=filled; fillcolor=\"#DB7093\"; fontcolor=\"#FFFFFF\";\n", Curr);
+    fprintf(fp, "       label=\"  { return }\"];\n");
 }
 
 void dot_DIVIDER(TreeNode_t *Curr, FILE *fp)

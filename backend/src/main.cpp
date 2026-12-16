@@ -32,6 +32,7 @@ int main()
 
     Tree.root = AstCtor(&Tree, &temp_tree);
 
+    
 
     TranslateToAsm(&Tree);
 

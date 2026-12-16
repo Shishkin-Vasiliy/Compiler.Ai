@@ -71,6 +71,29 @@ int IsMathOp(char ch)
     return 0;
 }
 
+/*
+void PrintTree(Tree_t *Tree, TreeNode_t *Curr)
+{
+    if (!Curr)
+        return;
+
+    printf("(");
+    
+    PrintNode(Curr);
+
+    if (Curr->left)
+        PrintTree(Tree, Curr->left);
+    else if (!Curr->left)
+        printf("()");
+    if (Curr->right)
+        PrintTree(Tree, Curr->right);
+    else if (!Curr->right)
+        printf("()");
+
+    printf(")");
+}
+*/
+
 void PrintNode(TreeNode_t *Curr)
 {
     switch(Curr->type)
@@ -101,9 +124,10 @@ void PrintNode(TreeNode_t *Curr)
             printf("KEYWORD\n");
             switch(Curr->value.keyword)
             {
-                case IF:    printf("if\n");    break;
-                case WHILE: printf("while\n"); break;
-                case FUNC:  printf("func\n");  break;
+                case IF:     printf("if\n");     break;
+                case WHILE:  printf("while\n");  break;
+                case FUNC:   printf("func\n");   break;
+                case RETURN: printf("return\n"); break;
                 default: ;
             }
             break;

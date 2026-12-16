@@ -52,6 +52,7 @@ enum KeyWord_t {
     IF,
     WHILE,
     FUNC,
+    RETURN,
     KEYWORD_COUNT
 };
 

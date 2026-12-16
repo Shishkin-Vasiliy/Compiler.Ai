@@ -65,6 +65,12 @@ TreeNode_t *GetKeyWord (NameTable_t *NameTable, Token_t t[], char *ns, int *p)
             curr = GetFunc(NameTable, t, ns, p);
             break;
         }
+        
+        case RETURN:
+        {
+            curr = GetReturn(NameTable, t, ns, p);
+            break;
+        }
         default:
             ;
     }
@@ -198,6 +204,26 @@ TreeNode_t *GetFunc(NameTable_t *NameTable, Token_t t[], char *ns, int *p)
     name->right = right_to_name; 
 
     return name;
+}
+
+TreeNode_t *GetReturn(NameTable_t *NameTable, Token_t t[], char *ns, int *p)
+{
+    TreeNode_t *ret_node = NewNode(KEYWORD, {.keyword = RETURN}, NULL, NULL);
+    (*p)++;
+
+    if (t[*p].type == OP && t[*p].value.op == OBR)
+        (*p)++;
+
+    ret_node->left = GetE(NameTable, t, ns, p);
+
+    if (t[*p].type == OP && t[*p].value.op == CBR)
+        (*p)++;
+
+    if (t[*p].type != DIVIDER)
+        return SyntaxError(t, ns, p, ";");
+    (*p)++;
+
+    return ret_node;
 }
 
 TreeNode_t *GetParamInit(NameTable_t *NameTable, Token_t t[], char *ns, int *p)

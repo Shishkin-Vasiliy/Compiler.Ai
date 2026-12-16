@@ -2,9 +2,10 @@
 #include "Tools.h"
 
 static const KeyWordCtx_t KeyWordTable[] = {
-    {"if",    IF},
-    {"while", WHILE},
-    {"func",  FUNC}
+    {"if",     IF},
+    {"while",  WHILE},
+    {"func",   FUNC},
+    {"return", RETURN}
 };
 
 int Lexer(char *s, char *ns, Token_t Tokens[])
@@ -298,6 +299,11 @@ void PrintTokens(Token_t Tokens[], int num_tokens)
                     case FUNC:
                     {
                         printf("func\n\n");
+                        break;
+                    }
+                    case RETURN:
+                    {
+                        printf("return\n\n");
                         break;
                     }
                     default:

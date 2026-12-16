@@ -4,9 +4,10 @@
 #include "BuildAst.h"
 
 static const KeyWordCtx_t KeyWordTable[] = {
-    {"if",    IF},
-    {"while", WHILE},
-    {"func",  FUNC}
+    {"if",     IF},
+    {"while",  WHILE},
+    {"func",   FUNC},
+    {"return", RETURN}
 };
 
 TreeNode_t *AstCtor(Tree_t *Tree, char **buf)
