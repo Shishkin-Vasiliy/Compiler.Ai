@@ -179,3 +179,14 @@ int FindFuncInTable(char *name, NameTable_t *NameTable)
 
     return -1;
 }
+
+int FindGlobalVarInTable(char *name, NameTable_t *NameTable)
+{
+    for (int i = 0; i < NameTable->Funcs->size; i++)
+    {
+        if (NameTable->GlobalVars->VarTable[i].name && strcmp(name, NameTable->GlobalVars->VarTable[i].name) == 0)
+            return i;
+    }
+
+    return -1;
+}

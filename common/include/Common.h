@@ -22,6 +22,7 @@ const int MAX_FUNCS  = 100;
 const int MAX_TOKENS = 1000;
 const int CODE_SIZE  = 1000000;
 const TreeElem_t ERROR_VAL = 0xFFFFFFFF;
+const int GLOBAL_VARS_ZONE = 1000;
 
 enum Type_t {
     OP,
@@ -90,10 +91,12 @@ struct TreeNode_t {
 
 struct Var_t {
     char *name;
+    int offset;
 };
 
 struct Func_t {
     char *name;
+    VarsCtx_t *Vars;
 };
 
 struct VarsCtx_t {
@@ -109,6 +112,7 @@ struct FuncsCtx_t {
 struct NameTable_t {
     VarsCtx_t *Vars;
     FuncsCtx_t *Funcs;
+    VarsCtx_t *GlobalVars;
 };
 
 struct Tree_t {
