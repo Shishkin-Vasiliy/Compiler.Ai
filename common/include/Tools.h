@@ -14,6 +14,5 @@ int IsMathOp(char ch);
 void PrintNode(TreeNode_t *Curr);
 int FindVarInTable(char *name, NameTable_t *NameTable);
 int FindFuncInTable(char *name, NameTable_t *NameTable);
-int FindGlobalVarInTable(char *name, NameTable_t *NameTable);
 
 #endif

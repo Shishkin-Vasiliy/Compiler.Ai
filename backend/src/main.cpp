@@ -15,8 +15,6 @@ int main()
     LogInit(&TreeLogCtx);
 
     NameTable_t NameTable = {};
-    NameTable.Vars = (VarsCtx_t *)calloc(1, sizeof(VarsCtx_t));
-    NameTable.Funcs = (FuncsCtx_t *)calloc(1, sizeof(FuncsCtx_t));
     Tree.NameTable = &NameTable;
 
     ReadFromFile(&tree_buf, "ast.txt");
@@ -27,47 +25,30 @@ int main()
     char *temp_func = func_buf;
     char *temp_var  = var_buf;
 
+    Tree.NameTable->GlobalVars = (VarsCtx_t *)calloc(1, sizeof(VarsCtx_t));
+
     GetFuncTable(&NameTable, &temp_func);
     GetVarTable(&NameTable, &temp_var);
 
     Tree.root = AstCtor(&Tree, &temp_tree);
 
-    
-
     TranslateToAsm(&Tree);
-
 
     TreeDump(&Tree, &TreeLogCtx);
     
     free(tree_buf);
     free(func_buf);
     free(var_buf);
-
-    for (int i = 0; i < NameTable.Funcs->size; i++)
-    {
-        if (NameTable.Funcs->FuncTable[i].name != NULL)
-        {
-            free(NameTable.Funcs->FuncTable[i].name);
-            NameTable.Funcs->FuncTable[i].name = NULL;
-        }
-    }
-    free(NameTable.Funcs);
-
-    for (int i = 0; i < NameTable.Vars->size; i++)
-    {
-        if (NameTable.Vars->VarTable[i].name != NULL)
-        {
-            free(NameTable.Vars->VarTable[i].name);
-            NameTable.Vars->VarTable[i].name = NULL;
-        }
-    }
-    free(NameTable.Vars);
     
     tree_buf = NULL;
     func_buf = NULL;
     var_buf  = NULL;
 
+    FreeVarTable(&Tree);
+    FreeGlobalVarTable(&Tree);
+    FreeFuncTable(&Tree);
     TreeDtor(&Tree);
+
     LogDeinit(&TreeLogCtx);
 
     return 0;

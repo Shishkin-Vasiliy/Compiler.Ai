@@ -133,11 +133,15 @@ void MakeNameNode(TreeNode_t *Curr, char *data)
 
     Curr->type            = NAME;
     Curr->value.name.name = strdup(data);
+    printf("from MakeNameNode: Curr->value.name.name = %s\n", Curr->value.name.name);
+    printf("                   Curr->value.name.name = %p\n\n", Curr->value.name.name);
 }
 
 void GetFuncTable(NameTable_t *NameTable, char **func_buf)
 {
     char buf[DATA_SIZE] = {};
+
+    NameTable->Funcs = (FuncsCtx_t *)calloc(1, sizeof(FuncsCtx_t));
 
     for (int i = 0; **func_buf != '\0'; i++)
     {
@@ -148,11 +152,16 @@ void GetFuncTable(NameTable_t *NameTable, char **func_buf)
         NameTable->Funcs->FuncTable[i].name = strdup(buf);
         NameTable->Funcs->size++;
     }
+
+    for (int i = 0; i < NameTable->Funcs->size; i++)
+        NameTable->Funcs->FuncTable[i].Vars = (VarsCtx_t *)calloc(1, sizeof(VarsCtx_t));
 }
 
 void GetVarTable(NameTable_t *NameTable, char **var_buf)
 {
     char buf[DATA_SIZE] = {};
+
+    NameTable->Vars = (VarsCtx_t *)calloc(1, sizeof(VarsCtx_t));
 
     for (int i = 0; **var_buf != '\0'; i++)
     {

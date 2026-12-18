@@ -35,6 +35,7 @@ TreeErr_t TreeFree(TreeNode_t *Curr)
         free(Curr->value.name.name);
         Curr->value.name.name = NULL;
     }
+
     free(Curr);
 
     return TREE_OK;

@@ -8,11 +8,12 @@ void TranslateToAsm(Tree_t *Tree)
 {
     FILE *asm_fp = fopen("asm.txt", "w");
 
-    GetFuncsInfo(Tree, Tree->root, -1);
+    GetFuncsInfo(Tree, Tree->root, NOT_INTO_FUNC);
+    TranslateInstructs(Tree, Tree->root, asm_fp, NOT_INTO_FUNC);
 
-    TranslateInstructs(Tree, Tree->root, asm_fp, -1);
+    fprintf(asm_fp, "HLT\n\n");
 
-    TranslateFunc(Tree, Tree->root, asm_fp, -1);
+    TranslateFuncs(Tree, Tree->root, asm_fp, NOT_INTO_FUNC);
 
     fclose(asm_fp);
 }
@@ -33,13 +34,17 @@ void GetFuncsInfo(Tree_t *Tree, TreeNode_t *Curr, int func_index)
                 return;
             else if (Curr->value.name.type == VarName)
             {
-                if (func_index == -1)
+                if (func_index == NOT_INTO_FUNC)
                 {
                     int is_in_global_table = FindGlobalVar(Tree, Curr);
                     if (is_in_global_table == -1)
                     {
-                        Tree->NameTable->GlobalVars->VarTable[Tree->NameTable->GlobalVars->size].name = strdup(Curr->value.name.name);
-                        Tree->NameTable->GlobalVars->size++;
+                        GLOBAL_VARS->VarTable[GLOBAL_VARS->size].name = strdup(Curr->value.name.name);   /// free me
+                        printf("from GetFuncsInfo:       Curr.name = %s\n", Curr->value.name.name);
+                        printf("                      Curr.address = %p\n", Curr->value.name.name);
+                        printf("                   global_var_name = %s\n", GLOBAL_VARS->VarTable[GLOBAL_VARS->size].name);
+                        printf("                    global_address = %p\n\n", GLOBAL_VARS->VarTable[GLOBAL_VARS->size].name);
+                        GLOBAL_VARS->size++;
                     }
                     return;
                 }
@@ -48,9 +53,13 @@ void GetFuncsInfo(Tree_t *Tree, TreeNode_t *Curr, int func_index)
                     int is_in_var_table = FindLocalVar(Tree, Curr, func_index);
                     if (is_in_var_table == -1)
                     {
-                        Tree->NameTable->Funcs->FuncTable[func_index]->Vars->VarTable[Tree->NameTable->Funcs->FuncTable[func_index]->Vars->VarTable->size].offset = Tree->NameTable->Funcs->FuncTable[func_index]->Vars->VarTable->size;
-                        Tree->NameTable->Funcs->FuncTable[func_index]->Vars->VarTable[Tree->NameTable->Funcs->FuncTable[func_index]->Vars->VarTable->size].name   = strdup(Curr->value.name.name);
-                        Tree->NameTable->Funcs->FuncTable[func_index]->Vars->VarTable->size++;
+                        CURR_VARS->VarTable[CURR_VARS->size].offset = CURR_VARS->size;
+                        CURR_VARS->VarTable[CURR_VARS->size].name   = strdup(Curr->value.name.name);    // free me
+                        printf("from GetFuncsInfo:       Curr.name = %s\n", Curr->value.name.name);
+                        printf("                      Curr.address = %p\n", Curr->value.name.name);
+                        printf("                    local_var_name = %s\n", CURR_VARS->VarTable[CURR_VARS->size].name);
+                        printf("                     local_address = %p\n\n", CURR_VARS->VarTable[CURR_VARS->size].name);
+                        CURR_VARS->size++;
                     }
                     return;
                 }
@@ -119,12 +128,12 @@ void TranslateInstructs(Tree_t *Tree, TreeNode_t *Curr, FILE *fp, int func_index
                 }
                 case ASSIGN:
                 {
-                    if (func_index == -1)
+                    if (func_index == NOT_INTO_FUNC)
                     {
-                        int global_var_address = GLOBAL_VARS_ZONE + FindGlobalVarInTable(Tree, Curr->left);
+                        int global_var_address = GLOBAL_VARS_ZONE + FindGlobalVar(Tree, Curr->left);
                         TranslateInstructs(Tree, Curr->right, fp, func_index);
                         fprintf(fp, "POP [%d]\n", global_var_address);
-                    }    //// другого на этом этапе быть не может
+                    }   //// другого на этом этапе быть не может
                     return;
                 }
             }
@@ -152,11 +161,12 @@ void TranslateInstructs(Tree_t *Tree, TreeNode_t *Curr, FILE *fp, int func_index
                 case IF:
                 {
                     int current_if = if_count++;
+
                     TranslateInstructs(Tree, Curr->left, fp, func_index);
                     fprintf(fp, "PUSH 0\n");
-                    fprintf(fp, "JE :ENDIF_%d\n", current_if);
+                    fprintf(fp, "JE :ENDIF_%d\n\n", current_if);
                     TranslateInstructs(Tree, Curr->right, fp, func_index);
-                    fprintf(fp, ":ENDIF_%d\n", current_if);
+                    fprintf(fp, ":ENDIF_%d\n\n", current_if);
 
                     return;
                 }
@@ -165,13 +175,13 @@ void TranslateInstructs(Tree_t *Tree, TreeNode_t *Curr, FILE *fp, int func_index
                 {
                     int curr_while = while_count++;
 
-                    fprintf(fp, ":BEGINWHILE_%d\n", curr_while);
+                    fprintf(fp, ":BEGINWHILE_%d\n\n", curr_while);
                     TranslateInstructs(Tree, Curr->left, fp, func_index);
                     fprintf(fp, "PUSH 0\n");
-                    fprintf(fp, "JE :ENDWHILE_%d\n", curr_while);
+                    fprintf(fp, "JE :ENDWHILE_%d\n\n", curr_while);
                     TranslateInstructs(Tree, Curr->right, fp, func_index);
                     fprintf(fp, "JMP :BEGINWHILE_%d\n", curr_while);
-                    fprintf(fp, ":ENDWHILE_%d\n", curr_while);
+                    fprintf(fp, ":ENDWHILE_%d\n\n", curr_while);
 
                     return;
                 }
@@ -183,9 +193,9 @@ void TranslateInstructs(Tree_t *Tree, TreeNode_t *Curr, FILE *fp, int func_index
         {
             if (Curr->value.name.type == VarName)
             {
-                if (func_index == -1)
+                if (func_index == NOT_INTO_FUNC)
                 {
-                    int global_var_address = GLOBAL_VARS_ZONE + FindGlobalVarInTable(Tree, Curr);
+                    int global_var_address = GLOBAL_VARS_ZONE + FindGlobalVar(Tree, Curr);
                     fprintf(fp, "PUSH [%d]\n", global_var_address);
                 }
                 return;
@@ -193,15 +203,16 @@ void TranslateInstructs(Tree_t *Tree, TreeNode_t *Curr, FILE *fp, int func_index
 
             else if (Curr->right == NULL)
             { 
-                int frame_size = Tree->NameTable->Funcs->FuncTable[func_index]->Vars->size;
+                int func_index = Curr->value.name.index;
+                int frame_size = CURR_VARS->size;
 
                 TranslateInstructs(Tree, Curr->left, fp, Curr->value.name.index);
-                fprintf(fp, "CALL :%s\n", Curr->value.name.name);
 
+                fprintf(fp, "CALL :%s\n", Curr->value.name.name);
                 fprintf(fp, "PUSH RBX\n");
                 fprintf(fp, "PUSH %d\n", frame_size);
                 fprintf(fp, "SUB\n");
-                fprintf(fp, "POP RBX\n");
+                fprintf(fp, "POP RBX\n\n");
 
                 return;
             }
@@ -214,7 +225,7 @@ void TranslateInstructs(Tree_t *Tree, TreeNode_t *Curr, FILE *fp, int func_index
             static int curr_param_num = 0;
             TranslateInstructs(Tree, Curr->left, fp, func_index);
 
-            int frame_size = Tree->NameTable->Funcs->FuncTable[func_index]->Vars->size;
+            int frame_size = CURR_VARS->size;
 
             fprintf(fp, "PUSH RBX\n");
             fprintf(fp, "PUSH %d\n", frame_size);
@@ -225,7 +236,7 @@ void TranslateInstructs(Tree_t *Tree, TreeNode_t *Curr, FILE *fp, int func_index
             fprintf(fp, "POP [RBX]\n");
             fprintf(fp, "PUSH %d\n", curr_param_num);
             fprintf(fp, "SUB\n");
-            fprintf(fp, "POP RBX\n");
+            fprintf(fp, "POP RBX\n\n");
 
             if (!Curr->right)
                 curr_param_num = 0;
@@ -284,11 +295,12 @@ void TranslateFuncs(Tree_t *Tree, TreeNode_t *Curr, FILE *fp, int func_index)
                 }
                 case ASSIGN:
                 {
-                    if (func_index == -1)
+                    if (func_index == NOT_INTO_FUNC)
                         return;
                     else
                     {
-                        int offset = Curr->left->value.name.offset;
+                        int var_num = FindLocalVar(Tree, Curr->left, func_index);
+                        int offset = CURR_VARS->VarTable[var_num].offset;
 
                         TranslateFuncs(Tree, Curr->right, fp, func_index);
 
@@ -300,7 +312,7 @@ void TranslateFuncs(Tree_t *Tree, TreeNode_t *Curr, FILE *fp, int func_index)
                         fprintf(fp, "PUSH RBX\n");
                         fprintf(fp, "PUSH %d\n", offset);
                         fprintf(fp, "SUB\n");
-                        fprintf(fp, "POP RBX\n");
+                        fprintf(fp, "POP RBX\n\n");
 
                         return;
                     }
@@ -332,9 +344,9 @@ void TranslateFuncs(Tree_t *Tree, TreeNode_t *Curr, FILE *fp, int func_index)
                     int current_if = if_count++;
                     TranslateFuncs(Tree, Curr->left, fp, func_index);
                     fprintf(fp, "PUSH 0\n");
-                    fprintf(fp, "JE :ENDIF_%d\n", current_if);
+                    fprintf(fp, "JE :ENDIF_%d\n\n", current_if);
                     TranslateFuncs(Tree, Curr->right, fp, func_index);
-                    fprintf(fp, ":ENDIF_%d\n", current_if);
+                    fprintf(fp, ":ENDIF_%d\n\n", current_if);
                     return;
                 }
                 
@@ -342,13 +354,13 @@ void TranslateFuncs(Tree_t *Tree, TreeNode_t *Curr, FILE *fp, int func_index)
                 {
                     int curr_while = while_count++;
 
-                    fprintf(fp, ":BEGINWHILE_%d\n", curr_while);
+                    fprintf(fp, ":BEGINWHILE_%d\n\n", curr_while);
                     TranslateFuncs(Tree, Curr->left, fp, func_index);
                     fprintf(fp, "PUSH 0\n");
-                    fprintf(fp, "JE :ENDWHILE_%d\n", curr_while);
+                    fprintf(fp, "JE :ENDWHILE_%d\n\n", curr_while);
                     TranslateFuncs(Tree, Curr->right, fp, func_index);
                     fprintf(fp, "JMP :BEGINWHILE_%d\n", curr_while);
-                    fprintf(fp, ":ENDWHILE_%d\n", curr_while);
+                    fprintf(fp, ":ENDWHILE_%d\n\n", curr_while);
 
                     return;
                 }
@@ -376,11 +388,12 @@ void TranslateFuncs(Tree_t *Tree, TreeNode_t *Curr, FILE *fp, int func_index)
         {
             if (Curr->value.name.type == VarName)
             {
-                if (func_index == -1)
+                if (func_index == NOT_INTO_FUNC)
                     return;
                 else
                 {
-                    int offset = Curr->value.name.offset;
+                    int var_num = FindLocalVar(Tree, Curr, func_index);
+                    int offset = CURR_VARS->VarTable[var_num].offset;
 
                     fprintf(fp, "PUSH RBX\n");
                     fprintf(fp, "PUSH %d\n", offset);
@@ -390,13 +403,15 @@ void TranslateFuncs(Tree_t *Tree, TreeNode_t *Curr, FILE *fp, int func_index)
                     fprintf(fp, "PUSH RBX\n");
                     fprintf(fp, "PUSH %d\n", offset);
                     fprintf(fp, "SUB\n");
-                    fprintf(fp, "POP RBX\n");
+                    fprintf(fp, "POP RBX\n\n");
 
                     return;
                 }
             }
+            else if (Curr->right == NULL)
+                return;
             else
-            { 
+            {
                 fprintf(fp, ":%s\n", Curr->value.name.name);
                 TranslateFuncs(Tree, Curr->right, fp, Curr->value.name.index);
                 return;
@@ -410,9 +425,16 @@ void TranslateFuncs(Tree_t *Tree, TreeNode_t *Curr, FILE *fp, int func_index)
 
 int FindGlobalVar(Tree_t *Tree, TreeNode_t *Curr)
 {
-    for (int i = 0; i < Tree->NameTable->GlobalVars->size; i++)
+    assert(Curr->value.name.name);
+
+    for (int i = 0; i < GLOBAL_VARS->size; i++)
     {
-        if (strcmp(Curr->value.name.name, Tree->NameTable->GlobalVars->VarTable[i].name) == 0)
+        //printf("from FindGlobalVar: Curr.name   = %s\n", Curr->value.name.name);
+        printf("              Curr.name.address = %p\n", Curr->value.name.name);
+        //printf("                    Global.name = %s\n", GLOBAL_VARS->VarTable[i].name);
+        //printf("                 Global.address = %p\n\n", GLOBAL_VARS->VarTable[i].name);
+        if (GLOBAL_VARS->VarTable[i].name != NULL
+            && strcmp(Curr->value.name.name, GLOBAL_VARS->VarTable[i].name) == 0)
             return i;
     }
     return -1;
@@ -420,10 +442,54 @@ int FindGlobalVar(Tree_t *Tree, TreeNode_t *Curr)
 
 int FindLocalVar(Tree_t *Tree, TreeNode_t *Curr, int func_index)
 {
-    for (int i = 0; i < Tree->NameTable->Funcs->FuncTable[func_index]->Vars->size; i++)
+    assert(Curr->value.name.name);
+
+    for (int i = 0; i < CURR_VARS->size; i++)
     {
-        if (strcmp(Curr->value.name.name, Tree->NameTable->Funcs->FuncTable[func_index]->Vars->VarTable[i].name) == 0)
+        if (CURR_VARS->VarTable[i].name != NULL
+            && strcmp(Curr->value.name.name, CURR_VARS->VarTable[i].name) == 0)
             return i;
     }
     return -1;
+}
+
+void FreeLocalVarTable(Tree_t *Tree, int func_index)
+{
+    for (int i = 0; i < CURR_VARS->size; i++)
+    {
+        free(CURR_VARS->VarTable[i].name);
+        CURR_VARS->VarTable[i].name = NULL;
+    }
+    free(CURR_VARS);
+}
+
+void FreeGlobalVarTable(Tree_t *Tree)
+{
+    for (int i = 0; i < GLOBAL_VARS->size; i++)
+    {
+        free(GLOBAL_VARS->VarTable[i].name);
+        GLOBAL_VARS->VarTable[i].name = NULL;
+    }
+    free(GLOBAL_VARS);
+}
+
+void FreeFuncTable(Tree_t *Tree)
+{
+    for (int i = 0; i < FUNCS->size; i++)
+    {
+        free(FUNCS->FuncTable[i].name);
+        FUNCS->FuncTable[i].name = NULL;
+        FreeLocalVarTable(Tree, i);
+    }
+    free(FUNCS);
+}
+
+void FreeVarTable(Tree_t *Tree)
+{
+    for (int i = 0; i < Tree->NameTable->Vars->size; i++)
+    {
+        free(Tree->NameTable->Vars->VarTable[i].name);
+        Tree->NameTable->Vars->VarTable[i].name = NULL;
+    }
+    free(Tree->NameTable->Vars);
 }
