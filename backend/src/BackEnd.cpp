@@ -6,14 +6,24 @@
 
 void TranslateToAsm(Tree_t *Tree)
 {
-    FILE *asm_fp = fopen("asm.txt", "w");
+    FILE *asm_fp = fopen("listing.asm", "w");
 
+    fprintf(asm_fp, "PUSH 0\n");
+    fprintf(asm_fp, "POP RBX\n");
+    fprintf(asm_fp, "PUSH 0\n");
+    fprintf(asm_fp, "POP RDX\n");
+    
     GetFuncsInfo(Tree, Tree->root, NOT_INTO_FUNC);
-    TranslateInstructs(Tree, Tree->root, asm_fp, NOT_INTO_FUNC);
 
+    LabelCountCtx_t LabelCountCtx = {};
+
+    TranslateInstructs(Tree, Tree->root, asm_fp, NOT_INTO_FUNC, &LabelCountCtx);
+
+    fprintf(asm_fp, "PUSH RAX\n");
+    fprintf(asm_fp, "OUT\n");
     fprintf(asm_fp, "HLT\n\n");
 
-    TranslateFuncs(Tree, Tree->root, asm_fp, NOT_INTO_FUNC);
+    TranslateFuncs(Tree, Tree->root, asm_fp, NOT_INTO_FUNC, &LabelCountCtx);
 
     fclose(asm_fp);
 }
@@ -31,7 +41,10 @@ void GetFuncsInfo(Tree_t *Tree, TreeNode_t *Curr, int func_index)
                 return;
             }
             else if (Curr->value.name.type == FuncName && Curr->right == NULL)
+            {
+                GetFuncsInfo(Tree, Curr->left, func_index);
                 return;
+            }
             else if (Curr->value.name.type == VarName)
             {
                 if (func_index == NOT_INTO_FUNC)
@@ -39,11 +52,7 @@ void GetFuncsInfo(Tree_t *Tree, TreeNode_t *Curr, int func_index)
                     int is_in_global_table = FindGlobalVar(Tree, Curr);
                     if (is_in_global_table == -1)
                     {
-                        GLOBAL_VARS->VarTable[GLOBAL_VARS->size].name = strdup(Curr->value.name.name);   /// free me
-                        printf("from GetFuncsInfo:       Curr.name = %s\n", Curr->value.name.name);
-                        printf("                      Curr.address = %p\n", Curr->value.name.name);
-                        printf("                   global_var_name = %s\n", GLOBAL_VARS->VarTable[GLOBAL_VARS->size].name);
-                        printf("                    global_address = %p\n\n", GLOBAL_VARS->VarTable[GLOBAL_VARS->size].name);
+                        GLOBAL_VARS->VarTable[GLOBAL_VARS->size].name = strdup(Curr->value.name.name);
                         GLOBAL_VARS->size++;
                     }
                     return;
@@ -54,11 +63,7 @@ void GetFuncsInfo(Tree_t *Tree, TreeNode_t *Curr, int func_index)
                     if (is_in_var_table == -1)
                     {
                         CURR_VARS->VarTable[CURR_VARS->size].offset = CURR_VARS->size;
-                        CURR_VARS->VarTable[CURR_VARS->size].name   = strdup(Curr->value.name.name);    // free me
-                        printf("from GetFuncsInfo:       Curr.name = %s\n", Curr->value.name.name);
-                        printf("                      Curr.address = %p\n", Curr->value.name.name);
-                        printf("                    local_var_name = %s\n", CURR_VARS->VarTable[CURR_VARS->size].name);
-                        printf("                     local_address = %p\n\n", CURR_VARS->VarTable[CURR_VARS->size].name);
+                        CURR_VARS->VarTable[CURR_VARS->size].name   = strdup(Curr->value.name.name);
                         CURR_VARS->size++;
                     }
                     return;
@@ -83,11 +88,9 @@ void GetFuncsInfo(Tree_t *Tree, TreeNode_t *Curr, int func_index)
     }
 }
 
-void TranslateInstructs(Tree_t *Tree, TreeNode_t *Curr, FILE *fp, int func_index)
+void TranslateInstructs(Tree_t *Tree, TreeNode_t *Curr, FILE *fp, int func_index, LabelCountCtx_t *LabelCountCtx)
 {
-    static int if_count    = 0;
-    static int while_count = 0;
-    static int call_count  = 0;
+    int curr_param_num = 0;
 
     if (!Curr)
         return;
@@ -100,40 +103,27 @@ void TranslateInstructs(Tree_t *Tree, TreeNode_t *Curr, FILE *fp, int func_index
             {
                 case ADD:
                 {
-                    TranslateInstructs(Tree, Curr->left, fp, func_index);
-                    TranslateInstructs(Tree, Curr->right, fp, func_index);
-                    fprintf(fp, "ADD\n");
+                    InstructTranslateAdd(Tree, Curr, fp, func_index, LabelCountCtx);
                     return;
                 }
                 case SUB:
                 {
-                    TranslateInstructs(Tree, Curr->left, fp, func_index);
-                    TranslateInstructs(Tree, Curr->right, fp, func_index);
-                    fprintf(fp, "SUB\n");
+                    InstructTranslateSub(Tree, Curr, fp, func_index, LabelCountCtx);
                     return;
                 }
                 case MUL:
                 {
-                    TranslateInstructs(Tree, Curr->left, fp, func_index);
-                    TranslateInstructs(Tree, Curr->right, fp, func_index);
-                    fprintf(fp, "MUL\n");
+                    InstructTranslateMul(Tree, Curr, fp, func_index, LabelCountCtx);
                     return;
                 }
                 case DIV:
                 {
-                    TranslateInstructs(Tree, Curr->left, fp, func_index);
-                    TranslateInstructs(Tree, Curr->right, fp, func_index);
-                    fprintf(fp, "DIV\n");
+                    InstructTranslateDiv(Tree, Curr, fp, func_index, LabelCountCtx);
                     return;
                 }
                 case ASSIGN:
                 {
-                    if (func_index == NOT_INTO_FUNC)
-                    {
-                        int global_var_address = GLOBAL_VARS_ZONE + FindGlobalVar(Tree, Curr->left);
-                        TranslateInstructs(Tree, Curr->right, fp, func_index);
-                        fprintf(fp, "POP [%d]\n", global_var_address);
-                    }   //// другого на этом этапе быть не может
+                    InstructTranslateAssign(Tree, Curr, fp, func_index, LabelCountCtx);
                     return;
                 }
             }
@@ -141,16 +131,13 @@ void TranslateInstructs(Tree_t *Tree, TreeNode_t *Curr, FILE *fp, int func_index
 
         case NUM:
         {
-            fprintf(fp, "PUSH %lg\n", Curr->value.num);
+            InstructTranslateNum(Tree, Curr, fp, func_index, LabelCountCtx);
             return;
         }
 
         case DIVIDER:
         {
-            if (Curr->left)
-                TranslateInstructs(Tree, Curr->left, fp, func_index);
-            if (Curr->right)
-                TranslateInstructs(Tree, Curr->right, fp, func_index);
+            InstructTranslateDivider(Tree, Curr, fp, func_index, LabelCountCtx);
             return;
         }
 
@@ -160,29 +147,13 @@ void TranslateInstructs(Tree_t *Tree, TreeNode_t *Curr, FILE *fp, int func_index
             {
                 case IF:
                 {
-                    int current_if = if_count++;
-
-                    TranslateInstructs(Tree, Curr->left, fp, func_index);
-                    fprintf(fp, "PUSH 0\n");
-                    fprintf(fp, "JE :ENDIF_%d\n\n", current_if);
-                    TranslateInstructs(Tree, Curr->right, fp, func_index);
-                    fprintf(fp, ":ENDIF_%d\n\n", current_if);
-
+                    InstructTranslateIf(Tree, Curr, fp, func_index, LabelCountCtx);
                     return;
                 }
                 
                 case WHILE:
                 {
-                    int curr_while = while_count++;
-
-                    fprintf(fp, ":BEGINWHILE_%d\n\n", curr_while);
-                    TranslateInstructs(Tree, Curr->left, fp, func_index);
-                    fprintf(fp, "PUSH 0\n");
-                    fprintf(fp, "JE :ENDWHILE_%d\n\n", curr_while);
-                    TranslateInstructs(Tree, Curr->right, fp, func_index);
-                    fprintf(fp, "JMP :BEGINWHILE_%d\n", curr_while);
-                    fprintf(fp, ":ENDWHILE_%d\n\n", curr_while);
-
+                    InstructTranslateWhile(Tree, Curr, fp, func_index, LabelCountCtx);
                     return;
                 }
                 default: ;
@@ -193,27 +164,13 @@ void TranslateInstructs(Tree_t *Tree, TreeNode_t *Curr, FILE *fp, int func_index
         {
             if (Curr->value.name.type == VarName)
             {
-                if (func_index == NOT_INTO_FUNC)
-                {
-                    int global_var_address = GLOBAL_VARS_ZONE + FindGlobalVar(Tree, Curr);
-                    fprintf(fp, "PUSH [%d]\n", global_var_address);
-                }
+                InstructTranslateVar(Tree, Curr, fp, func_index, LabelCountCtx);
                 return;
             }
 
             else if (Curr->right == NULL)
-            { 
-                int func_index = Curr->value.name.index;
-                int frame_size = CURR_VARS->size;
-
-                TranslateInstructs(Tree, Curr->left, fp, Curr->value.name.index);
-
-                fprintf(fp, "CALL :%s\n", Curr->value.name.name);
-                fprintf(fp, "PUSH RBX\n");
-                fprintf(fp, "PUSH %d\n", frame_size);
-                fprintf(fp, "SUB\n");
-                fprintf(fp, "POP RBX\n\n");
-
+            {
+                InstructTranslateCall(Tree, Curr, fp, func_index, LabelCountCtx);
                 return;
             }
             else 
@@ -222,43 +179,19 @@ void TranslateInstructs(Tree_t *Tree, TreeNode_t *Curr, FILE *fp, int func_index
 
         case COMA:
         {
-            static int curr_param_num = 0;
-            TranslateInstructs(Tree, Curr->left, fp, func_index);
-
-            int frame_size = CURR_VARS->size;
-
-            fprintf(fp, "PUSH RBX\n");
-            fprintf(fp, "PUSH %d\n", frame_size);
-            fprintf(fp, "ADD\n");
-            fprintf(fp, "PUSH %d\n", curr_param_num);
-            fprintf(fp, "ADD\n");
-            fprintf(fp, "POP RBX\n");
-            fprintf(fp, "POP [RBX]\n");
-            fprintf(fp, "PUSH %d\n", curr_param_num);
-            fprintf(fp, "SUB\n");
-            fprintf(fp, "POP RBX\n\n");
-
-            if (!Curr->right)
-                curr_param_num = 0;
-            else
-            {
-                curr_param_num++;
-                TranslateInstructs(Tree, Curr->right, fp, func_index);
-            }
+            InstructTranslateComa(Tree, Curr, fp, func_index, LabelCountCtx, &curr_param_num);
             return;
         }
     }
 }
 
-void TranslateFuncs(Tree_t *Tree, TreeNode_t *Curr, FILE *fp, int func_index)
+void TranslateFuncs(Tree_t *Tree, TreeNode_t *Curr, FILE *fp, int func_index, LabelCountCtx_t *LabelCountCtx)
 {
-    static int if_count    = 0;
-    static int while_count = 0;
-    static int call_count  = 0;
+    int curr_param_num = 0;
 
     if (!Curr)
         return;
-
+ 
     switch(Curr->type)
     {
         case OP:
@@ -267,71 +200,41 @@ void TranslateFuncs(Tree_t *Tree, TreeNode_t *Curr, FILE *fp, int func_index)
             {
                 case ADD:
                 {
-                    TranslateFuncs(Tree, Curr->left, fp, func_index);
-                    TranslateFuncs(Tree, Curr->right, fp, func_index);
-                    fprintf(fp, "ADD\n");
+                    FuncsTranslateAdd(Tree, Curr, fp, func_index, LabelCountCtx);
                     return;
                 }
                 case SUB:
                 {
-                    TranslateFuncs(Tree, Curr->left, fp, func_index);
-                    TranslateFuncs(Tree, Curr->right, fp, func_index);
-                    fprintf(fp, "SUB\n");
+                    FuncsTranslateSub(Tree, Curr, fp, func_index, LabelCountCtx);
                     return;
                 }
                 case MUL:
                 {
-                    TranslateFuncs(Tree, Curr->left, fp, func_index);
-                    TranslateFuncs(Tree, Curr->right, fp, func_index);
-                    fprintf(fp, "MUL\n");
+                    FuncsTranslateMul(Tree, Curr, fp, func_index, LabelCountCtx);
                     return;
                 }
                 case DIV:
                 {
-                    TranslateFuncs(Tree, Curr->left, fp, func_index);
-                    TranslateFuncs(Tree, Curr->right, fp, func_index);
-                    fprintf(fp, "DIV\n");
+                    FuncsTranslateDiv(Tree, Curr, fp, func_index, LabelCountCtx);
                     return;
                 }
                 case ASSIGN:
                 {
-                    if (func_index == NOT_INTO_FUNC)
-                        return;
-                    else
-                    {
-                        int var_num = FindLocalVar(Tree, Curr->left, func_index);
-                        int offset = CURR_VARS->VarTable[var_num].offset;
-
-                        TranslateFuncs(Tree, Curr->right, fp, func_index);
-
-                        fprintf(fp, "PUSH RBX\n");
-                        fprintf(fp, "PUSH %d\n", offset);
-                        fprintf(fp, "ADD\n");
-                        fprintf(fp, "POP RBX\n");
-                        fprintf(fp, "POP [RBX]\n");
-                        fprintf(fp, "PUSH RBX\n");
-                        fprintf(fp, "PUSH %d\n", offset);
-                        fprintf(fp, "SUB\n");
-                        fprintf(fp, "POP RBX\n\n");
-
-                        return;
-                    }
+                    FuncsTranslateAssign(Tree, Curr, fp, func_index, LabelCountCtx);
+                    return;
                 }
             }
         }
 
         case NUM:
         {
-            fprintf(fp, "PUSH %lg\n", Curr->value.num);
+            FuncsTranslateNum(Tree, Curr, fp, func_index, LabelCountCtx);
             return;
         }
 
         case DIVIDER:
         {
-            if (Curr->left)
-                TranslateFuncs(Tree, Curr->left, fp, func_index);
-            if (Curr->right)
-                TranslateFuncs(Tree, Curr->right, fp, func_index);
+            FuncsTranslateDivider(Tree, Curr, fp, func_index, LabelCountCtx);
             return;
         }
 
@@ -341,43 +244,19 @@ void TranslateFuncs(Tree_t *Tree, TreeNode_t *Curr, FILE *fp, int func_index)
             {
                 case IF:
                 {
-                    int current_if = if_count++;
-                    TranslateFuncs(Tree, Curr->left, fp, func_index);
-                    fprintf(fp, "PUSH 0\n");
-                    fprintf(fp, "JE :ENDIF_%d\n\n", current_if);
-                    TranslateFuncs(Tree, Curr->right, fp, func_index);
-                    fprintf(fp, ":ENDIF_%d\n\n", current_if);
+                    FuncsTranslateIf(Tree, Curr, fp, func_index, LabelCountCtx);
                     return;
                 }
                 
                 case WHILE:
                 {
-                    int curr_while = while_count++;
-
-                    fprintf(fp, ":BEGINWHILE_%d\n\n", curr_while);
-                    TranslateFuncs(Tree, Curr->left, fp, func_index);
-                    fprintf(fp, "PUSH 0\n");
-                    fprintf(fp, "JE :ENDWHILE_%d\n\n", curr_while);
-                    TranslateFuncs(Tree, Curr->right, fp, func_index);
-                    fprintf(fp, "JMP :BEGINWHILE_%d\n", curr_while);
-                    fprintf(fp, ":ENDWHILE_%d\n\n", curr_while);
-
+                    FuncsTranslateWhile(Tree, Curr, fp, func_index, LabelCountCtx);
                     return;
                 }
 
                 case RETURN:
                 {
-                    if (Curr->left)
-                    {
-                        TranslateFuncs(Tree, Curr->left, fp, func_index);
-
-                        fprintf(fp, "POP RAX\n");
-                        fprintf(fp, "RET\n");
-                    }
-                    else
-                    {
-                        fprintf(fp, "RET\n");
-                    }
+                    FuncsTranslateReturn(Tree, Curr, fp, func_index, LabelCountCtx);
                     return;
                 }
                 default: ;
@@ -392,34 +271,29 @@ void TranslateFuncs(Tree_t *Tree, TreeNode_t *Curr, FILE *fp, int func_index)
                     return;
                 else
                 {
-                    int var_num = FindLocalVar(Tree, Curr, func_index);
-                    int offset = CURR_VARS->VarTable[var_num].offset;
-
-                    fprintf(fp, "PUSH RBX\n");
-                    fprintf(fp, "PUSH %d\n", offset);
-                    fprintf(fp, "ADD\n");
-                    fprintf(fp, "POP RBX\n");
-                    fprintf(fp, "PUSH [RBX]\n");
-                    fprintf(fp, "PUSH RBX\n");
-                    fprintf(fp, "PUSH %d\n", offset);
-                    fprintf(fp, "SUB\n");
-                    fprintf(fp, "POP RBX\n\n");
-
+                    FuncsTranslateLocal(Tree, Curr, fp, func_index, LabelCountCtx);
                     return;
                 }
             }
-            else if (Curr->right == NULL)
+            else if (Curr->right == NULL && func_index == NOT_INTO_FUNC)
                 return;
+            else if (Curr->right == NULL && func_index != NOT_INTO_FUNC)
+            {
+                FuncsTranslateCall(Tree, Curr, fp, func_index, LabelCountCtx);
+                return;
+            }
             else
             {
-                fprintf(fp, ":%s\n", Curr->value.name.name);
-                TranslateFuncs(Tree, Curr->right, fp, Curr->value.name.index);
+                FuncsTranslateFunc(Tree, Curr, fp, func_index, LabelCountCtx);
                 return;
             }
         }
 
         case COMA:
+        {
+            FuncsTranslateComa(Tree, Curr, fp, func_index, LabelCountCtx, &curr_param_num);
             return;
+        }
     }
 }
 
@@ -429,10 +303,6 @@ int FindGlobalVar(Tree_t *Tree, TreeNode_t *Curr)
 
     for (int i = 0; i < GLOBAL_VARS->size; i++)
     {
-        //printf("from FindGlobalVar: Curr.name   = %s\n", Curr->value.name.name);
-        printf("              Curr.name.address = %p\n", Curr->value.name.name);
-        //printf("                    Global.name = %s\n", GLOBAL_VARS->VarTable[i].name);
-        //printf("                 Global.address = %p\n\n", GLOBAL_VARS->VarTable[i].name);
         if (GLOBAL_VARS->VarTable[i].name != NULL
             && strcmp(Curr->value.name.name, GLOBAL_VARS->VarTable[i].name) == 0)
             return i;
@@ -492,4 +362,372 @@ void FreeVarTable(Tree_t *Tree)
         Tree->NameTable->Vars->VarTable[i].name = NULL;
     }
     free(Tree->NameTable->Vars);
+}
+
+void InstructTranslateAdd(Tree_t *Tree, TreeNode_t *Curr, FILE *fp, int func_index, LabelCountCtx_t *LabelCountCtx)
+{
+    TranslateInstructs(Tree, Curr->left, fp, func_index, LabelCountCtx);
+    TranslateInstructs(Tree, Curr->right, fp, func_index, LabelCountCtx);
+    fprintf(fp, "ADD\n");
+}
+
+void InstructTranslateSub(Tree_t *Tree, TreeNode_t *Curr, FILE *fp, int func_index, LabelCountCtx_t *LabelCountCtx)
+{
+    TranslateInstructs(Tree, Curr->left, fp, func_index, LabelCountCtx);
+    TranslateInstructs(Tree, Curr->right, fp, func_index, LabelCountCtx);
+    fprintf(fp, "SUB\n");
+}
+
+void InstructTranslateMul(Tree_t *Tree, TreeNode_t *Curr, FILE *fp, int func_index, LabelCountCtx_t *LabelCountCtx)
+{
+    TranslateInstructs(Tree, Curr->left, fp, func_index, LabelCountCtx);
+    TranslateInstructs(Tree, Curr->right, fp, func_index, LabelCountCtx);
+    fprintf(fp, "MUL\n");    
+}
+
+void InstructTranslateDiv(Tree_t *Tree, TreeNode_t *Curr, FILE *fp, int func_index, LabelCountCtx_t *LabelCountCtx)
+{
+    TranslateInstructs(Tree, Curr->left, fp, func_index, LabelCountCtx);
+    TranslateInstructs(Tree, Curr->right, fp, func_index, LabelCountCtx);
+    fprintf(fp, "DIV\n");    
+}
+
+void InstructTranslateAssign(Tree_t *Tree, TreeNode_t *Curr, FILE *fp, int func_index, LabelCountCtx_t *LabelCountCtx)
+{
+    if (func_index == NOT_INTO_FUNC)
+    {
+        int global_var_address = GLOBAL_VARS_ZONE + FindGlobalVar(Tree, Curr->left);
+        TranslateInstructs(Tree, Curr->right, fp, func_index, LabelCountCtx);
+        fprintf(fp, "POP [%d]\n", global_var_address);
+    }
+}
+
+void InstructTranslateNum(Tree_t *Tree, TreeNode_t *Curr, FILE *fp, int func_index, LabelCountCtx_t *LabelCountCtx)
+{
+    fprintf(fp, "PUSH %lg\n", Curr->value.num);
+}
+
+void InstructTranslateDivider(Tree_t *Tree, TreeNode_t *Curr, FILE *fp, int func_index, LabelCountCtx_t *LabelCountCtx)
+{
+    if (Curr->left)
+        TranslateInstructs(Tree, Curr->left, fp, func_index, LabelCountCtx);
+    if (Curr->right)
+        TranslateInstructs(Tree, Curr->right, fp, func_index, LabelCountCtx);
+}
+
+void InstructTranslateIf(Tree_t *Tree, TreeNode_t *Curr, FILE *fp, int func_index, LabelCountCtx_t *LabelCountCtx)
+{
+    int current_if = LabelCountCtx->if_count++;
+    printf("if_count = %d\n", current_if);
+
+    TranslateInstructs(Tree, Curr->left, fp, func_index, LabelCountCtx);
+
+    fprintf(fp, "PUSH 0\n");
+    fprintf(fp, "JE :ENDIF_%d\n\n", current_if);
+
+    TranslateInstructs(Tree, Curr->right, fp, func_index, LabelCountCtx);
+
+    fprintf(fp, ":ENDIF_%d\n\n", current_if);
+}
+
+void InstructTranslateWhile(Tree_t *Tree, TreeNode_t *Curr, FILE *fp, int func_index, LabelCountCtx_t *LabelCountCtx)
+{
+    int curr_while = LabelCountCtx->while_count++;
+
+    fprintf(fp, ":BEGINWHILE_%d\n\n", curr_while);
+
+    TranslateInstructs(Tree, Curr->left, fp, func_index, LabelCountCtx);
+
+    fprintf(fp, "PUSH 0\n");
+    fprintf(fp, "JE :ENDWHILE_%d\n\n", curr_while);
+
+    TranslateInstructs(Tree, Curr->right, fp, func_index, LabelCountCtx);
+    
+    fprintf(fp, "JMP :BEGINWHILE_%d\n", curr_while);
+    fprintf(fp, ":ENDWHILE_%d\n\n", curr_while);
+}
+
+void InstructTranslateVar(Tree_t *Tree, TreeNode_t *Curr, FILE *fp, int func_index, LabelCountCtx_t *LabelCountCtx)
+{
+    if (func_index == NOT_INTO_FUNC)
+    {
+        int global_var_address = GLOBAL_VARS_ZONE + FindGlobalVar(Tree, Curr);
+        fprintf(fp, "PUSH [%d]\n", global_var_address);
+    }
+}
+
+void InstructTranslateCall(Tree_t *Tree, TreeNode_t *Curr, FILE *fp, int func_index, LabelCountCtx_t *LabelCountCtx)
+{
+    int curr_param_num = 0;
+    int frame_size = 0;
+
+    if (func_index != NOT_INTO_FUNC)
+        frame_size = CURR_VARS->size;
+
+    InstructTranslateComa(Tree, Curr->left, fp, NOT_INTO_FUNC, LabelCountCtx, &curr_param_num);
+
+    fprintf(fp, "CALL :%s\n\n", Curr->value.name.name);
+
+    fprintf(fp, "PUSH RAX\n\n"); 
+    fprintf(fp, "PUSH RBX\n");
+    fprintf(fp, "PUSH %d\n", frame_size);
+    fprintf(fp, "SUB\n");
+    fprintf(fp, "POP RBX\n\n");
+
+    fprintf(fp, "PUSH RDX\n");
+    fprintf(fp, "PUSH %d\n", frame_size);
+    fprintf(fp, "SUB\n");
+    fprintf(fp, "POP RDX\n\n");
+}
+
+void InstructTranslateComa(Tree_t *Tree, TreeNode_t *Curr, FILE *fp, int func_index, LabelCountCtx_t *LabelCountCtx, int *curr_param_num)
+{
+    int frame_size = 0;
+
+    if (func_index != NOT_INTO_FUNC)
+            frame_size = CURR_VARS->size;
+
+    TranslateInstructs(Tree, Curr->left, fp, func_index, LabelCountCtx);
+
+    if (*curr_param_num == 0)
+    {
+        fprintf(fp, "; from TranslateInstructs in COMA\n");
+        fprintf(fp, "PUSH RDX\n");
+        fprintf(fp, "POP RBX\n");
+        fprintf(fp, "PUSH RDX\n");
+        fprintf(fp, "PUSH %d\n", frame_size);
+        fprintf(fp, "ADD\n");
+        fprintf(fp, "POP RDX ; move RBX to RDX and RDX to next frame\n\n");
+    }
+
+    if (!Curr->right)
+        (*curr_param_num) = 0;
+    else
+    { 
+        (*curr_param_num)++;
+        InstructTranslateComa(Tree, Curr->right, fp, func_index, LabelCountCtx, curr_param_num);
+    }
+}
+
+void FuncsTranslateAdd(Tree_t *Tree, TreeNode_t *Curr, FILE *fp, int func_index, LabelCountCtx_t *LabelCountCtx)
+{
+    TranslateFuncs(Tree, Curr->left, fp, func_index, LabelCountCtx);
+    TranslateFuncs(Tree, Curr->right, fp, func_index, LabelCountCtx);
+    fprintf(fp, "ADD\n");
+}
+
+void FuncsTranslateSub(Tree_t *Tree, TreeNode_t *Curr, FILE *fp, int func_index, LabelCountCtx_t *LabelCountCtx)
+{
+    TranslateFuncs(Tree, Curr->left, fp, func_index, LabelCountCtx);
+    TranslateFuncs(Tree, Curr->right, fp, func_index, LabelCountCtx);
+    fprintf(fp, "SUB\n");
+}
+
+void FuncsTranslateMul(Tree_t *Tree, TreeNode_t *Curr, FILE *fp, int func_index, LabelCountCtx_t *LabelCountCtx)
+{
+    TranslateFuncs(Tree, Curr->left, fp, func_index, LabelCountCtx);
+    TranslateFuncs(Tree, Curr->right, fp, func_index, LabelCountCtx);
+    fprintf(fp, "MUL\n");
+}
+
+void FuncsTranslateDiv(Tree_t *Tree, TreeNode_t *Curr, FILE *fp, int func_index, LabelCountCtx_t *LabelCountCtx)
+{
+    TranslateFuncs(Tree, Curr->left, fp, func_index, LabelCountCtx);
+    TranslateFuncs(Tree, Curr->right, fp, func_index, LabelCountCtx);
+    fprintf(fp, "DIV\n");
+}
+
+void FuncsTranslateAssign(Tree_t *Tree, TreeNode_t *Curr, FILE *fp, int func_index, LabelCountCtx_t *LabelCountCtx)
+{
+    if (func_index == NOT_INTO_FUNC)
+        return;
+    else
+    {
+        int var_num = FindLocalVar(Tree, Curr->left, func_index);
+        int offset = CURR_VARS->VarTable[var_num].offset;
+
+        TranslateFuncs(Tree, Curr->right, fp, func_index, LabelCountCtx);
+
+        fprintf(fp, "; from TranslateFuncs in ASSIGN\n");
+        fprintf(fp, "PUSH RBX\n");
+        fprintf(fp, "PUSH %d\n", offset);
+        fprintf(fp, "ADD\n");
+        fprintf(fp, "POP RBX\n\n");
+
+        fprintf(fp, "POP [RBX] ; write Local to [RBX]\n\n");
+                        
+        fprintf(fp, "PUSH RBX\n");
+        fprintf(fp, "PUSH %d\n", offset);
+        fprintf(fp, "SUB\n");
+        fprintf(fp, "POP RBX\n\n");
+    }
+}
+
+void FuncsTranslateNum(Tree_t *Tree, TreeNode_t *Curr, FILE *fp, int func_index, LabelCountCtx_t *LabelCountCtx)
+{
+    fprintf(fp, "PUSH %lg\n", Curr->value.num);
+}
+
+void FuncsTranslateDivider(Tree_t *Tree, TreeNode_t *Curr, FILE *fp, int func_index, LabelCountCtx_t *LabelCountCtx)
+{ 
+    if (Curr->left)
+        TranslateFuncs(Tree, Curr->left, fp, func_index, LabelCountCtx);
+    if (Curr->right)
+        TranslateFuncs(Tree, Curr->right, fp, func_index, LabelCountCtx);
+}
+
+void FuncsTranslateIf(Tree_t *Tree, TreeNode_t *Curr, FILE *fp, int func_index, LabelCountCtx_t *LabelCountCtx)
+{
+    int current_if = LabelCountCtx->if_count++;
+
+    TranslateFuncs(Tree, Curr->left, fp, func_index, LabelCountCtx);
+
+    fprintf(fp, "PUSH 0\n");
+    fprintf(fp, "JE :ENDIF_%d\n\n", current_if);
+
+    TranslateFuncs(Tree, Curr->right, fp, func_index, LabelCountCtx);
+
+    fprintf(fp, ":ENDIF_%d\n\n", current_if);
+}
+
+void FuncsTranslateWhile(Tree_t *Tree, TreeNode_t *Curr, FILE *fp, int func_index, LabelCountCtx_t *LabelCountCtx)
+{
+    int curr_while = LabelCountCtx->while_count++;
+
+    fprintf(fp, ":BEGINWHILE_%d\n\n", curr_while);
+
+    TranslateFuncs(Tree, Curr->left, fp, func_index, LabelCountCtx);
+
+    fprintf(fp, "PUSH 0\n");
+    fprintf(fp, "JE :ENDWHILE_%d\n\n", curr_while);
+
+    TranslateFuncs(Tree, Curr->right, fp, func_index, LabelCountCtx);
+
+    fprintf(fp, "JMP :BEGINWHILE_%d\n", curr_while);
+    fprintf(fp, ":ENDWHILE_%d\n\n", curr_while);
+}
+
+void FuncsTranslateReturn(Tree_t *Tree, TreeNode_t *Curr, FILE *fp, int func_index, LabelCountCtx_t *LabelCountCtx)
+{
+    if (Curr->left)
+    {
+        TranslateFuncs(Tree, Curr->left, fp, func_index, LabelCountCtx);
+
+        fprintf(fp, "POP RAX\n");
+        fprintf(fp, "RET\n\n");
+    }
+    else
+    {
+        fprintf(fp, "RET\n\n");
+    }
+}
+
+void FuncsTranslateLocal(Tree_t *Tree, TreeNode_t *Curr, FILE *fp, int func_index, LabelCountCtx_t *LabelCountCtx)
+{
+    int var_num = FindLocalVar(Tree, Curr, func_index);
+    int offset  = CURR_VARS->VarTable[var_num].offset;
+
+    printf("VAR_NUM = %d\n", var_num);
+    printf("OFFSET  = %d\n", offset);
+
+    fprintf(fp, "; from TranslateFuncs in NAME\n");
+
+    fprintf(fp, "PUSH RBX\n");
+    fprintf(fp, "PUSH %d\n", offset);
+    fprintf(fp, "ADD\n");
+    fprintf(fp, "POP RBX\n\n");
+
+    fprintf(fp, "PUSH [RBX] ; push %s\n", Curr->value.name.name);
+    fprintf(fp, "; offset = %d\n\n", offset);
+
+    fprintf(fp, "PUSH RBX\n");
+    fprintf(fp, "PUSH %d\n", offset);
+    fprintf(fp, "SUB\n");
+    fprintf(fp, "POP RBX\n");
+}
+
+void FuncsTranslateCall(Tree_t *Tree, TreeNode_t *Curr, FILE *fp, int func_index, LabelCountCtx_t *LabelCountCtx)
+{
+    int curr_param_num = 0;
+    int frame_size     = CURR_VARS->size;
+
+    printf("from TranslateFuncs: FRAME SIZE = %d\n", frame_size);
+
+    FuncsTranslateComa(Tree, Curr->left, fp, func_index, LabelCountCtx, &curr_param_num);
+
+    fprintf(fp, "CALL :%s\n", Curr->value.name.name);
+    fprintf(fp, "PUSH RAX\n\n");
+                
+    fprintf(fp, "PUSH RBX\n");
+    fprintf(fp, "PUSH %d\n", frame_size);
+    fprintf(fp, "SUB\n");
+    fprintf(fp, "POP RBX\n\n");
+
+    fprintf(fp, "PUSH RDX\n");
+    fprintf(fp, "PUSH %d\n", frame_size);
+    fprintf(fp, "SUB\n");
+    fprintf(fp, "POP RDX\n\n");
+}
+
+void FuncsTranslateFunc(Tree_t *Tree, TreeNode_t *Curr, FILE *fp, int func_index, LabelCountCtx_t *LabelCountCtx)
+{
+    fprintf(fp, ":%s\n", Curr->value.name.name);
+
+    int curr_param_num = 0;
+    TreeNode_t *param = Curr->left;
+ 
+    while (param)
+    {
+        printf("PARAM_NUM = %d\n", curr_param_num);
+
+        fprintf(fp, "PUSH RDX\n");
+        fprintf(fp, "PUSH %d\n", curr_param_num);
+        fprintf(fp, "ADD\n");
+        fprintf(fp, "POP RDX\n\n");
+
+        fprintf(fp, "POP [RDX] ; pop param to new frame\n\n");
+
+        fprintf(fp, "PUSH RDX\n");
+        fprintf(fp, "PUSH %d\n", curr_param_num);
+        fprintf(fp, "SUB\n");
+        fprintf(fp, "POP RDX\n\n");
+
+        curr_param_num++;
+        param = param->right;
+    }
+    ///
+    fprintf(fp, "PUSH RDX\n");
+    fprintf(fp, "POP RBX\n");
+    ///
+    TranslateFuncs(Tree, Curr->right, fp, Curr->value.name.index, LabelCountCtx);
+}
+
+void FuncsTranslateComa(Tree_t *Tree, TreeNode_t *Curr, FILE *fp, int func_index, LabelCountCtx_t *LabelCountCtx, int *curr_param_num)
+{
+    int frame_size = 0;
+
+    if (func_index != NOT_INTO_FUNC)
+        frame_size = CURR_VARS->size;
+
+    TranslateFuncs(Tree, Curr->left, fp, func_index, LabelCountCtx);
+
+    //////////////////// возможно тут проблема была из-за счетчика, связанная с прыжками по оперативке
+    if (*curr_param_num == 0)
+    {
+        fprintf(fp, "; from TranslateFuncs in COMA\n");
+        fprintf(fp, "PUSH RDX\n");
+        fprintf(fp, "POP RBX\n");
+        fprintf(fp, "PUSH RDX\n");
+        fprintf(fp, "PUSH %d\n", frame_size);
+        fprintf(fp, "ADD\n");
+        fprintf(fp, "POP RDX ; move RBX to RDX and RDX to next frame\n\n");
+    }
+
+    if (!Curr->right)
+        *curr_param_num = 0;
+    else
+    {
+        (*curr_param_num)++;
+        FuncsTranslateComa(Tree, Curr->right, fp, func_index, LabelCountCtx, curr_param_num);
+    }
 }

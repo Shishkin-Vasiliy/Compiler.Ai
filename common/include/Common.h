@@ -143,4 +143,10 @@ struct TreeLogCtx_t {
     size_t num_picts;
 };
 
+struct LabelCountCtx_t {
+    int if_count;
+    int while_count;
+    int call_count;
+};
+
 #endif

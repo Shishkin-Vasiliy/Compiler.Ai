@@ -1,0 +1,12 @@
+fact(5);
+
+func fact(n)
+{
+    if (n)
+    {
+        a = fact(n - 1);
+        return n * a;
+    }
+    return 1;
+}
+$

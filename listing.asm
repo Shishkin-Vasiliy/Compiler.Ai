@@ -1,0 +1,147 @@
+PUSH 0
+POP RBX
+PUSH 0
+POP RDX
+PUSH 5
+; from TranslateInstructs in COMA
+PUSH RDX
+POP RBX
+PUSH RDX
+PUSH 0
+ADD
+POP RDX ; move RBX to RDX and RDX to next frame
+
+CALL :fact
+
+PUSH RAX
+
+PUSH RBX
+PUSH 0
+SUB
+POP RBX
+
+PUSH RDX
+PUSH 0
+SUB
+POP RDX
+
+PUSH RAX
+OUT
+HLT
+
+:fact
+PUSH RDX
+PUSH 0
+ADD
+POP RDX
+
+POP [RDX] ; pop param to new frame
+
+PUSH RDX
+PUSH 0
+SUB
+POP RDX
+
+PUSH RDX
+POP RBX
+; from TranslateFuncs in NAME
+PUSH RBX
+PUSH 0
+ADD
+POP RBX
+
+PUSH [RBX] ; push n
+; offset = 0
+
+PUSH RBX
+PUSH 0
+SUB
+POP RBX
+PUSH 0
+JE :ENDIF_0
+
+; from TranslateFuncs in NAME
+PUSH RBX
+PUSH 0
+ADD
+POP RBX
+
+PUSH [RBX] ; push n
+; offset = 0
+
+PUSH RBX
+PUSH 0
+SUB
+POP RBX
+PUSH 1
+SUB
+; from TranslateFuncs in COMA
+PUSH RDX
+POP RBX
+PUSH RDX
+PUSH 2
+ADD
+POP RDX ; move RBX to RDX and RDX to next frame
+
+CALL :fact
+PUSH RAX
+
+PUSH RBX
+PUSH 2
+SUB
+POP RBX
+
+PUSH RDX
+PUSH 2
+SUB
+POP RDX
+
+; from TranslateFuncs in ASSIGN
+PUSH RBX
+PUSH 1
+ADD
+POP RBX
+
+POP [RBX] ; write Local to [RBX]
+
+PUSH RBX
+PUSH 1
+SUB
+POP RBX
+
+; from TranslateFuncs in NAME
+PUSH RBX
+PUSH 0
+ADD
+POP RBX
+
+PUSH [RBX] ; push n
+; offset = 0
+
+PUSH RBX
+PUSH 0
+SUB
+POP RBX
+; from TranslateFuncs in NAME
+PUSH RBX
+PUSH 1
+ADD
+POP RBX
+
+PUSH [RBX] ; push a
+; offset = 1
+
+PUSH RBX
+PUSH 1
+SUB
+POP RBX
+MUL
+POP RAX
+RET
+
+:ENDIF_0
+
+PUSH 1
+POP RAX
+RET
+

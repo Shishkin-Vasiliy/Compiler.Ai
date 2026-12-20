@@ -94,7 +94,7 @@ void ConstructDot(Tree_t *Tree, FILE *fp)
 
     fprintf(fp, "}\n");
 }
-
+ 
 typedef void (*Dot_t)(TreeNode_t *Curr, FILE *fp);
 
 static Dot_t DotOperatorTable[] = {
@@ -360,8 +360,5 @@ void dot_COMA(TreeNode_t *Curr, FILE *fp)
 void dot_NAME(NameTable_t *NameTable, TreeNode_t *Curr, FILE *fp)
 {
     fprintf(fp, "node_%p [shape=Mrecord; style=filled; fillcolor=\"#DB7093\"; fontcolor=\"#FFFFFF\";\n", Curr);
-    if (Curr->value.name.type == FuncName)
-        fprintf(fp, "       label=\"  { %s }\"];\n", NameTable->Funcs->FuncTable[Curr->value.name.index].name);
-    else
-        fprintf(fp, "       label=\"  { %s }\"];\n", NameTable->Vars->VarTable[Curr->value.name.index].name);
+    fprintf(fp, "       label=\"  { %s }\"];\n", Curr->value.name.name);
 }

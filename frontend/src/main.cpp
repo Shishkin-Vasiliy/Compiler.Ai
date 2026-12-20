@@ -26,16 +26,20 @@ int main(void)
 
     Token_t Tokens[MAX_TOKENS] = {};
 
-    ////   обернуть в функцию получения строки
-    char buf[CODE_SIZE] = {};
-    char ns[CODE_SIZE]  = {};
-    int offset = 0;
-    scanf("%[^$]%n", buf, &offset);
-    buf[offset] = '$';
-    ////
+    char *buf = NULL;
+
+    size_t count = ReadFromFile(&buf, "code.txt");
+
+    char *ns = (char *)calloc(count, sizeof(char));
+
     int num_tokens = Lexer(buf, ns, Tokens);
  
     Tree.root = GetG(&NameTable, Tokens, ns, &p);
+
+    free(buf);
+    free(ns);
+    buf = NULL;
+    ns = NULL;
 
     TreeDump(&Tree, &TreeLogCtx);
 

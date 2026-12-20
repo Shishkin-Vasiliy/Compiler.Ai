@@ -16,7 +16,7 @@ TreeNode_t *GetG(NameTable_t *NameTable, Token_t t[], char *ns, int *p)
         curr->right            = to_connect;
         curr                   = curr->right;
     }
-
+ 
     return root;
 }
 
@@ -37,7 +37,12 @@ TreeNode_t *GetStatement(NameTable_t *NameTable, Token_t t[], char *ns, int *p)
     else if (t[*p].type == NAME)
     {
         if (t[*p + 1].type == OP && t[*p + 1].value.op == OBR)
+        {
             curr = GetCall(NameTable, t, ns, p);
+            if (t[*p].type != DIVIDER)
+                return SyntaxError(t, ns, p, ";");
+            (*p)++;
+        }
         else
             curr = GetAssign(NameTable, t, ns, p);
     }
@@ -125,7 +130,7 @@ TreeNode_t *GetCall(NameTable_t *NameTable, Token_t t[], char *ns, int *p)
 
     TreeNode_t *param         = GetParamCall(NameTable, t, ns, p);
     TreeNode_t *left_to_name  = param;
-
+ 
     while (t[*p].type != OP || t[*p].value.op != CBR)
     {
         (*p)++;      // skip ','
@@ -134,10 +139,6 @@ TreeNode_t *GetCall(NameTable_t *NameTable, Token_t t[], char *ns, int *p)
         param                  = param->right;
     }
     (*p)++;         // skip ')'
-
-    if (t[*p].type != DIVIDER)
-        return SyntaxError(t, ns, p, ";");
-    (*p)++;
 
     TreeNode_t *curr = name;
 
@@ -165,7 +166,7 @@ TreeNode_t *GetAssign(NameTable_t *NameTable, Token_t t[], char *ns, int *p)
 
 TreeNode_t *GetFunc(NameTable_t *NameTable, Token_t t[], char *ns, int *p)
 {
-    (*p)++;
+    (*p)++;   // skip keyword func
 
     TreeNode_t *name = GetName(NameTable, t, ns, p);
     
@@ -228,12 +229,16 @@ TreeNode_t *GetReturn(NameTable_t *NameTable, Token_t t[], char *ns, int *p)
 
 TreeNode_t *GetParamInit(NameTable_t *NameTable, Token_t t[], char *ns, int *p)
 {
+    if (t[*p].type == OP && t[*p].value.op == CBR)
+        return NewNode(COMA, {}, NULL, NULL);
     TreeNode_t *left = GetName(NameTable, t, ns, p);
     return NewNode(COMA, {}, left, NULL);
 }
 
 TreeNode_t *GetParamCall(NameTable_t *NameTable, Token_t t[], char *ns, int *p)
 {
+    if (t[*p].type == OP && t[*p].value.op == CBR)
+        return NewNode(COMA, {}, NULL, NULL);
     TreeNode_t *left = GetE(NameTable, t, ns, p);
     return NewNode(COMA, {}, left, NULL);
 }
@@ -292,9 +297,11 @@ TreeNode_t *GetP(NameTable_t *NameTable, Token_t t[], char *ns, int *p)
         (*p)++;
         return val;
     }
-    else if (t[*p].type == NAME)
+    else if (t[*p].type == NAME && (t[*p + 1].type != OP || t[*p + 1].value.op != OBR))
         return GetName(NameTable, t, ns, p);
-    else
+    else if (t[*p].type == NAME && t[*p + 1].type == OP && t[*p + 1].value.op == OBR)
+        return GetCall(NameTable, t, ns, p);
+    else if (t[*p].type == NUM)
         return GetN(NameTable, t, ns, p);
 
     return SyntaxError(t, ns, p, "a number or a variable");
@@ -314,8 +321,13 @@ TreeNode_t *GetN(NameTable_t *NameTable, Token_t t[], char *ns, int *p)
 TreeNode_t *GetName(NameTable_t *NameTable, Token_t t[], char *ns, int *p)
 {
     TreeNode_t *curr = NewNode(NAME, {}, NULL, NULL);
+
+    curr->value.name.name = strdup(t[*p].value.name.name);  /// free me 
+
     int func_index = -1;
     int var_index  = -1;
+
+    printf("from getname: %s\n", t[*p].value.name.name);
 
     if (t[*p + 1].type == OP && t[*p + 1].value.op == OBR)
     {
@@ -336,6 +348,8 @@ TreeNode_t *GetName(NameTable_t *NameTable, Token_t t[], char *ns, int *p)
         t[*p].value.name.type = VarName;
         if ((var_index = FindVarInTable(t[*p].value.name.name, NameTable)) == -1)
         {
+            assert(t[*p].value.name.name);
+
             NameTable->Vars->VarTable[NameTable->Vars->size].name = strdup(t[*p].value.name.name);
             curr->value.name.type  = VarName;
             curr->value.name.index = NameTable->Vars->size++;
